@@ -1,3 +1,7 @@
+import logging
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
 from pydantic import BaseModel
 from typing import Literal, Optional, List, Any
 import math
@@ -81,6 +85,12 @@ def get_max_loan_amount(net_income, liabilities):
 # --- 3. MAIN SOLVER LOGIC ---
 
 def solve(req: CalculationRequest):
+    logger.info(f"--- STARTING CALCULATION: Mode={req.mode} ---")
+
+    # Log input data
+    logger.info(f"Input Net Income: {req.financials.net_income} | Equity: {req.financials.current_equity}")
+    logger.info(f"Input Region: {req.variables.region_input} | Size: {req.variables.approx_size} | Savings Rate: {req.variables.monthly_savings}")
+    
     # A. Preprocessing
     # Preis ermitteln (Input oder Schätzung)
     if req.variables.target_price:
@@ -90,6 +100,10 @@ def solve(req: CalculationRequest):
 
     closing_costs = price * CLOSING_COSTS_PERCENT
     max_loan = get_max_loan_amount(req.financials.net_income, req.financials.existing_liabilities)
+    
+    # Log key calculated values
+    logger.info(f"Maximum possible loan (Max DTI): {max_loan}")
+    logger.info(f"Estimated total cost incl. closing costs: {price + closing_costs}")
     
     # Rendite für Simulation
     annual_interest = SAVINGS_INTEREST[req.strategy.risk_tolerance]
