@@ -100,7 +100,6 @@ async def chat_endpoint(request: ChatRequest):
     
     EMOTION TAGGING:
     End every response with an emotion tag: [HAPPY], [THINKING], [SAD], [CELEBRATE].
-    This should also incldue the history of the conversation, so should include what the user has already told you.
     """
     
     # Build the conversation history for OpenAI
