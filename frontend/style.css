@@ -93,6 +93,7 @@ body {
     justify-content: space-between; /* Chat text at top, input hint at bottom */
 
     overflow-y: hidden; /* Avoid scrollbar in pixel UI */
+    cursor: pointer;
 }
 
 
