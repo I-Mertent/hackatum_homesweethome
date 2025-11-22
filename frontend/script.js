@@ -1,6 +1,6 @@
 /**
  * 🎮 HomeSweetHome - Game Engine
- * Updated: Auto-Start nach dem Intro & "Click-to-Finish" Logik.
+ * Updated: Backend-Lock Fix (Verhindert Entsperren während des Ladens)
  */
 
 const Game = (function() {
@@ -26,6 +26,7 @@ const Game = (function() {
         chunkIndex: 0,
         isTyping: false,
         canInput: false,
+        isWaitingForBackend: false, // NEU: Verhindert Interaktion während des Ladens
         onSequenceComplete: null 
     };
 
@@ -77,17 +78,24 @@ const Game = (function() {
         typeChar();
     }
 
+    /**
+     * Sperrt oder entsperrt die Eingabe.
+     * Nutzt pointerEvents: 'none' im gesperrten Zustand, 
+     * damit Klicks durchfallen und den Text weiterschalten können.
+     */
     function setInputLock(locked) {
         State.canInput = !locked;
         DOM.userInput.disabled = locked;
         DOM.sendButton.disabled = locked;
 
         if (!locked) {
+            DOM.userInput.style.pointerEvents = 'auto'; 
             DOM.userInput.placeholder = "Type your response...";
             DOM.userInput.focus();
             DOM.sendButton.style.opacity = '1.0';
         } else {
-            DOM.userInput.placeholder = "Waiting for companion...";
+            DOM.userInput.style.pointerEvents = 'none'; 
+            DOM.userInput.placeholder = "Click to continue...";
             DOM.sendButton.style.opacity = '0.5';
         }
     }
@@ -97,10 +105,13 @@ const Game = (function() {
         DOM.character.src = path;
     }
 
-    // --- CORE LOGIC (Fortschritt & Navigation) ---
+    // --- CORE LOGIC ---
 
     function advance() {
-        // 1. Wenn gerade getippt wird -> Sofort beenden (Vorspulen)
+        // Sicherheits-Check: Wenn wir auf das Backend warten, gar nichts tun!
+        if (State.isWaitingForBackend) return;
+
+        // 1. Tippen beenden (Vorspulen)
         if (State.isTyping) {
             State.isTyping = false;
             const currentText = State.currentChunks[State.chunkIndex];
@@ -109,33 +120,33 @@ const Game = (function() {
             return;
         }
 
-        // 2. Wenn noch Text da ist -> Nächsten Chunk zeigen
+        // 2. Nächsten Chunk zeigen
         if (State.chunkIndex < State.currentChunks.length - 1) {
             State.chunkIndex++;
             const nextText = State.currentChunks[State.chunkIndex];
             const indicator = (State.chunkIndex < State.currentChunks.length - 1) ? ' ▼' : '';
-            
-            // WICHTIG: Wir rufen hier NICHT mehr finishSequence() auf.
-            // Der User sieht den fertigen Text und muss noch EINMAL klicken, 
-            // um zu bestätigen, dass er fertig gelesen hat.
             typeOut(nextText + indicator); 
         } else {
-            // 3. Ende des Textes erreicht.
-            // Erst JETZT, wenn der User auf den fertig getippten letzten Text klickt, geht es weiter.
+            // 3. Ende erreicht -> Sequenz beenden (Input freigeben)
             if (!State.canInput) finishSequence();
         }
     }
 
     function retreat() {
+        // Auch hier: Blockieren, wenn wir auf Backend warten
+        if (State.isWaitingForBackend) return;
         if (State.isTyping || State.chunkIndex <= 0) return;
+
         State.chunkIndex--;
         const prevText = State.currentChunks[State.chunkIndex];
         typeOut(prevText + ' ▼');
     }
     
     function finishSequence() {
+        // Doppelte Sicherheit: Nicht entsperren, wenn wir noch warten
+        if (State.isWaitingForBackend) return;
+
         setInputLock(false);
-        // Callback feuern (z.B. Auto-Start Nachricht)
         if (State.onSequenceComplete) {
             const callback = State.onSequenceComplete;
             State.onSequenceComplete = null; 
@@ -146,6 +157,9 @@ const Game = (function() {
     async function processUserMessage(text) {
         if (!text) return;
 
+        // 1. Status auf WARTEN setzen
+        State.isWaitingForBackend = true;
+        
         setInputLock(true);
         DOM.userInput.value = ''; 
         
@@ -165,16 +179,21 @@ const Game = (function() {
                 body: JSON.stringify(payload)
             });
 
+            // 2. Status zurücksetzen (Antwort da)
+            State.isWaitingForBackend = false;
+
             if (!response.ok) throw new Error("Backend Error");
             const data = await response.json();
 
             State.chatHistory.push({ role: "user", content: text });
             State.chatHistory.push({ role: "assistant", content: data.response });
 
+            // Antwort anzeigen (dies sperrt den Input erneut, aber "isWaitingForBackend" bleibt false)
             Game.displaySystemMessage(data.response, data.emotion || 'neutral');
 
         } catch (error) {
             console.error("Game Error:", error);
+            State.isWaitingForBackend = false; // Auch bei Fehler Reset
             Game.displaySystemMessage("Error: Could not reach the wizard (Backend offline).", "sad");
         }
     }
@@ -183,23 +202,20 @@ const Game = (function() {
 
     return {
         init: function() {
-            // 1. Intro anzeigen
             this.displaySystemMessage(
-                "Connection initialized... Hello! I am Homy, your financial coach. Click to start! ▼", 
+                "Welcome to Home Sweet Home! Click to start! ▼", 
                 "neutral",
                 
-                // 2. DIESE Funktion wird ausgeführt, wenn der User das Intro fertig gelesen 
-                //    und WEITER geklickt hat:
+                // Auto-Start Callback
                 () => {
-                    // Hier simulieren wir, dass der User den Prozess startet
-                    this.sendMessage("Hello Homy! I am ready to buy a house.");
+                    this.sendMessage("Hello Homy, please tell me more about you and this experience.");
                 }
             );
             this.setupEventListeners();
         },
 
         sendMessage: function(text) {
-            if (State.isTyping) return; 
+            if (State.isTyping || State.isWaitingForBackend) return; 
             processUserMessage(text);
         },
 
@@ -227,14 +243,23 @@ const Game = (function() {
                 }
             });
 
+            // Klick-Handler
             DOM.chatContainer.addEventListener('click', () => {
+                // Wenn wir warten: ABBRUCH (Ignorieren)
+                if (State.isWaitingForBackend) return;
+
                 if (window.getSelection().toString().length === 0) {
                     advance();
                 }
             });
 
+            // Key-Handler
             document.addEventListener('keydown', (e) => {
                 if (document.activeElement === DOM.userInput) return;
+
+                // Wenn wir warten: ABBRUCH (Ignorieren)
+                if (State.isWaitingForBackend) return;
+
                 if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
                     e.preventDefault();
                     advance();
