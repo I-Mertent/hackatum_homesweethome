@@ -20,7 +20,7 @@ REGION_PRICES = {
 DEFAULT_SQM_PRICE = 3000
 
 # Rendite-Erwartung für Sparpläne
-SAVINGS_INTEREST = {"low": 0.02, "medium": 0.05, "high": 0.08}
+SAVINGS_INTEREST = {"low": 0.00, "medium": 0.03, "high": 0.05}
 
 # --- 1. DATA CONTRACTS (FROZEN STATE) ---
 
