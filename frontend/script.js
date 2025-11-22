@@ -18,7 +18,8 @@ const Game = (function() {
             'sad': 'images/slimeSad.png',
             'thinking': 'images/slimeTalking.png',
             'celebrate': 'images/slimeHappy.png'
-        }
+        }, 
+        TALKING_FRAME_SPEED: 150
     };
 
     // --- STATE MANAGEMENT ---
@@ -30,7 +31,9 @@ const Game = (function() {
         canInput: false,
         isWaitingForBackend: false, // NEU: Verhindert Interaktion während des Ladens
         onSequenceComplete: null,
-        thinkingAnimationInterval: null // NEU: Für die "..." Animation
+        thinkingAnimationInterval: null, // NEU: Für die "..." Animation
+        currentEmotion: 'neutral', 
+        talkingIntervalId: null
     };
 
     // --- DOM ELEMENTE ---
@@ -63,12 +66,17 @@ const Game = (function() {
     }
 
     function typeOut(text, onComplete) {
+        startTalkingAnimation(true);
+
         State.isTyping = true;
         DOM.chatText.textContent = '';
         let charIndex = 0;
 
         function typeChar() {
-            if (!State.isTyping) return; 
+            if (!State.isTyping) {
+                startTalkingAnimation(false);
+                return; 
+            }
 
             if (charIndex < text.length) {
                 DOM.chatText.textContent += text.charAt(charIndex);
@@ -76,6 +84,7 @@ const Game = (function() {
                 setTimeout(typeChar, CONFIG.TYPING_SPEED);
             } else {
                 State.isTyping = false;
+                startTalkingAnimation(false);
                 if (onComplete) onComplete();
             }
         }
@@ -124,6 +133,44 @@ const Game = (function() {
         }
     }
 
+    /**
+     * Startet/Stoppt die sprechende Animation (Mund auf/zu).
+     * @param {boolean} isSpeaking - true, um Animation zu starten, false zum Stoppen.
+     */
+    function startTalkingAnimation(isSpeaking) {
+        // 1. Timer stoppen, falls er läuft
+        if (State.talkingIntervalId) {
+            clearInterval(State.talkingIntervalId);
+            State.talkingIntervalId = null;
+        }
+
+        if (isSpeaking) {
+            let frameToggle = false;
+            State.talkingIntervalId = setInterval(() => {
+                frameToggle = !frameToggle;
+                
+                // 🔑 Swap zwischen 'thinking' (offen) und 'neutral' (geschlossen)
+                const nextEmotion = frameToggle ? 'happy' : 'neutral';
+                
+                // Direkte Zuweisung, um die Haupt-Emotion nicht zu überschreiben
+                DOM.character.src = CONFIG.EMOTIONS[nextEmotion];
+            }, CONFIG.TALKING_FRAME_SPEED);
+
+        } else {
+            // 🔑 Animation gestoppt: Sicherstellen, dass die letzte LLM-Emotion angezeigt wird
+            setEmotion(State.currentEmotion);
+        }
+    }
+
+    /**
+     * Setzt die primäre Emotion des Charakters und speichert sie im State.
+     */
+    function setEmotion(emotion) {
+        State.currentEmotion = emotion; // 🔑 Emotion speichern
+        const path = CONFIG.EMOTIONS[emotion] || CONFIG.EMOTIONS['neutral'];
+        DOM.character.src = path;
+    }
+
     // --- CORE LOGIC ---
 
     function advance() {
@@ -133,6 +180,7 @@ const Game = (function() {
         // 1. Tippen beenden (Vorspulen)
         if (State.isTyping) {
             State.isTyping = false;
+            startTalkingAnimation(false);
             const currentText = State.currentChunks[State.chunkIndex];
             const indicator = (State.chunkIndex < State.currentChunks.length - 1) ? ' ▼' : '';
             DOM.chatText.textContent = currentText + indicator;
