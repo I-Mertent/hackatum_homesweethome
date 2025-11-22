@@ -6,14 +6,15 @@ body {
     align-items: center;
     height: 100vh;
     margin: 0;
+    padding: 0;
     font-family: 'Press Start 2P', system-ui, monospace;
     overflow: hidden;
 }
 
 /* 🖼️ The Game World Container */
 #game-container {
-    width: 95vw;          
-    height: 90vh;         
+    width: 100%;          
+    height: 100vh;         
     max-width: 1600px;
 
     /* FIX: Relative path (removed leading slash) */
