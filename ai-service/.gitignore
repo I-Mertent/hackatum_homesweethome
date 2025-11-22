@@ -1,6 +1,5 @@
-__pycache__# ----------------------------------------------------
 # Files that should NEVER be uploaded to the repository
-# ----------------------------------------------------
+__pycache__
 
 # 1. Your virtual environment (it is different on every machine)
 venv/
