@@ -106,7 +106,7 @@ async def chat_endpoint(request: ChatRequest):
     # --- STEP 1: ASK OPENAI ---
     try:
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-5.1-mini",
             messages=messages,
             tools=TOOLS,
             tool_choice="auto" 
@@ -153,7 +153,7 @@ async def chat_endpoint(request: ChatRequest):
         })
 
         final_response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-5.1-mini",
             messages=messages
         )
         
