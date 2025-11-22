@@ -1,160 +1,165 @@
 // --- CONFIGURATION ---
-const API_URL = 'http://127.0.0.1:8000/chat'; // Standard FastAPI address
-// ASK TEAMMATE: What is the key name for sending text? (e.g., "message", "prompt", "text")
-const INPUT_KEY = 'message'; 
-// ASK TEAMMATE: What is the key name for the reply? (e.g., "response", "reply", "answer")
-const OUTPUT_KEY = 'response';
+const API_URL = 'http://127.0.0.1:8000/chat';
 
-let currentMessageChunks = []; // Array to hold the broken-up message segments
-let currentChunkIndex = 0;     // Index to track which segment we are currently viewing
-let isTyping = false;          // Flag to prevent double-typing or advancing while typing
-let canSendInput = false;
+// Image mapping: which word from the backend belongs to which image?
+const EMOTIONS = {
+    'neutral': './images/slime_neutral.png',
+    'happy': './images/slime_happy.png',
+    'sad': './images/slime_sad.png',
+    'thinking': './images/slime_thinking.png',
+    'celebrate': './images/slime_celebrate.png'
+};
 
-// --- ELEMENTS ---
+// State Variables
+let chatHistory = [];          // Stores the conversation history for the backend
+let currentMessageChunks = []; // For the typing effect
+let currentChunkIndex = 0;     
+let isTyping = false;          
+
+// --- DOM ELEMENTS ---
 const chatTextElement = document.getElementById('chat-text');
 const userInput = document.getElementById('user-input');
 const sendButton = document.getElementById('send-button');
+const characterImage = document.getElementById('character');
 
-/**
- * Breaks a long string into smaller chunks.
- * You may need to adjust the maxChunkLength based on your font size and box width.
- */
+// --- HELPER: Change image ---
+function setCharacterEmotion(emotion) {
+    console.log("Changing emotion to:", emotion); // Debugging
+    // If the emotion does not exist (e.g. typo), use neutral
+    const imagePath = EMOTIONS[emotion] || EMOTIONS['neutral'];
+    characterImage.src = imagePath;
+}
+
+// --- HELPER: Split text into chunks (Chunking) ---
 function chunkText(text, maxChunkLength = 80) {
     const chunks = [];
     let currentChunk = '';
-    
-    // Split the text by spaces to avoid cutting words in half
     const words = text.split(' ');
 
     for (const word of words) {
-        // If adding the next word exceeds the limit, push the current chunk and start a new one
         if ((currentChunk + ' ' + word).length > maxChunkLength) {
             chunks.push(currentChunk.trim());
-            currentChunk = word; // Start the new chunk with the current word
+            currentChunk = word;
         } else {
-            // Otherwise, append the word
             currentChunk += (currentChunk === '' ? '' : ' ') + word;
         }
     }
-    
-    // Push the final chunk
-    if (currentChunk.trim() !== '') {
-        chunks.push(currentChunk.trim());
-    }
+    if (currentChunk.trim() !== '') chunks.push(currentChunk.trim());
     return chunks;
 }
 
+// --- HELPER: Click through text (Advance) ---
 function advanceText() {
-    // 1. If currently typing, finish the message instantly
-    if (isTyping) {
-        const currentChunk = currentMessageChunks[currentChunkIndex];
-        // Remove the indicator if it's the last chunk
-        const indicator = (currentChunkIndex < currentMessageChunks.length - 1) ? '▼' : '';
-        chatTextElement.textContent = currentChunk + indicator;
-        isTyping = false;
+    // If text is currently being typed, do nothing (or implement instant-finish, optional)
+    if (isTyping) return;
 
-        // If finishing typing and it was the last chunk, UNLOCK
-        if (currentChunkIndex === currentMessageChunks.length - 1) {
-            toggleInput(true); // UNLOCK INPUT
-        }
-        return;
-    }
-
-    // 2. If typing is finished, advance to the next chunk
+    // Show next chunk
     if (currentChunkIndex < currentMessageChunks.length - 1) {
         currentChunkIndex++;
         const nextChunk = currentMessageChunks[currentChunkIndex];
+        const indicator = (currentChunkIndex < currentMessageChunks.length - 1) ? ' ▼' : '';
         
-        // Check if there are more chunks after this one
-        const indicator = (currentChunkIndex < currentMessageChunks.length - 1) ? '▼' : '';
-        
-        chatTextElement.textContent = nextChunk + indicator;
-        isTyping = false; 
-
-        if (currentChunkIndex === currentMessageChunks.length - 1) {
-             toggleInput(true); // UNLOCK INPUT
-        }
+        typeOutChunk(nextChunk + indicator);
     } else {
-        // 3. All chunks shown, ready for new user input
-        currentMessageChunks = []; // Reset chunks
+        // End of text: re-enable input
+        currentMessageChunks = [];
         currentChunkIndex = 0;
+        userInput.placeholder = "Type your message...";
+        userInput.disabled = false;
+        userInput.focus();
+        
+        // Optional: Go back to neutral expression after speaking?
+        // setCharacterEmotion('neutral'); 
     }
 }
 
-// --- MAIN FUNCTIONS ---
-
-async function sendMessage() {
-    // If we are currently showing a multi-chunk LLM message, 
-    // hitting Enter/Send should advance it, not send a new message.
-    if (currentMessageChunks.length > 0) {
-        advanceText();
-        return; 
-    }
-
-    if (!canSendInput) {
-        // If the LLM message is partially displayed, advance it
-        if (currentMessageChunks.length > 0) {
-            advanceText();
-        }
-        return; 
-    }
-
-    // --- Original send logic follows if no chunks are waiting to be advanced ---
-    const userMessage = userInput.value.trim();
-    if (!userMessage) return;
-
-    toggleInput(false);
-
-    userInput.value = ''; 
-    
-    // ... (rest of your fetch/try-catch logic remains here) ...
-    
-    // When the LLM reply is received:
-    startTypingEffect(botReply);
-}
-
-// --- EVENT LISTENERS (No change needed here, they just call the updated sendMessage) ---
-sendButton.addEventListener('click', sendMessage);
-
-userInput.addEventListener('keypress', function(event) {
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        sendMessage();
-    }
-});
-
-function startTypingEffect(message) {
-    toggleInput(false);
-    currentMessageChunks = chunkText(message);
-    currentChunkIndex = 0;
-    
-    // If there are multiple chunks, add a visual indicator like "▼"
-    const firstChunk = currentMessageChunks[0] + (currentMessageChunks.length > 1 ? '▼' : '');
-    
-    // Reset the flag
+// --- HELPER: Typing Effect ---
+function typeOutChunk(text) {
     isTyping = true;
-    
-    chatTextElement.textContent = ''; 
+    chatTextElement.textContent = '';
     let charIndex = 0;
-    const typingSpeed = 40;
+    const typingSpeed = 30; // Speed in ms
 
     function typeChar() {
-        if (charIndex < firstChunk.length) {
-            chatTextElement.textContent += firstChunk.charAt(charIndex);
+        if (charIndex < text.length) {
+            chatTextElement.textContent += text.charAt(charIndex);
             charIndex++;
             setTimeout(typeChar, typingSpeed);
         } else {
-            isTyping = false; // Typing is complete!
-            if(currentMessageChunks.length === 1) {
-                toggleInput(true);
-            }
+            isTyping = false;
         }
     }
     typeChar();
 }
 
-// --- EVENT LISTENERS ---
+// --- MAIN FUNCTION: Send message ---
+async function sendMessage() {
+    // If there is still text left -> advance
+    if (currentMessageChunks.length > 0 && !isTyping) {
+        advanceText();
+        return;
+    }
+    
+    if (isTyping) return; // Block while typing
 
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    // 1. UI updates
+    userInput.value = '';
+    userInput.disabled = true; 
+    userInput.placeholder = "Thinking...";
+    
+    // Kirby is thinking
+    setCharacterEmotion('thinking');
+    chatTextElement.textContent = "...";
+
+    // 2. Prepare request
+    // We send the message + history to the backend
+    const payload = {
+        message: text,
+        history: chatHistory
+    };
+
+    try {
+        // 3. Fetch to Python backend
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) throw new Error("Netzwerk Fehler");
+
+        const data = await response.json();
+        
+        // Data from backend: { "response": "Hallo...", "emotion": "happy" }
+        const botReply = data.response;
+        const botEmotion = data.emotion || 'neutral';
+
+        // 4. Update history (so the bot keeps context)
+        chatHistory.push({ role: "user", content: text });
+        chatHistory.push({ role: "assistant", content: botReply });
+
+        // 5. Update UI with answer
+        setCharacterEmotion(botEmotion);
+        
+        // Start text
+        currentMessageChunks = chunkText(botReply);
+        currentChunkIndex = -1; 
+        advanceText(); 
+
+    } catch (error) {
+        console.error("Error:", error);
+        chatTextElement.textContent = "Error: Backend ist offline!";
+        setCharacterEmotion('sad');
+        userInput.disabled = false;
+    }
+}
+
+// --- EVENT LISTENERS ---
 sendButton.addEventListener('click', sendMessage);
 
 userInput.addEventListener('keypress', function(event) {
@@ -164,25 +169,11 @@ userInput.addEventListener('keypress', function(event) {
     }
 });
 
-// Start with a welcome message
+// --- INIT ---
 window.onload = function() {
-    startTypingEffect("Connection initialized. Say hello!");
-    userInput.focus();
+    setCharacterEmotion('neutral');
+    // Initial message
+    currentMessageChunks = ["Connection initialized.", "Hello! I am Homie, your financial coach. ▼"];
+    currentChunkIndex = -1; 
+    advanceText();
 };
-
-// Input lock
-function toggleInput(enabled) {
-    canSendInput = enabled;
-    userInput.disabled = !enabled;
-    sendButton.disabled = !enabled;
-    
-    // Optional visual change
-    if (enabled) {
-        userInput.placeholder = "Type your response...";
-        userInput.focus();
-        sendButton.style.opacity = '1.0';
-    } else {
-        userInput.placeholder = "Waiting for companion...";
-        sendButton.style.opacity = '0.5';
-    }
-}
