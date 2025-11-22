@@ -3,11 +3,11 @@ const API_URL = 'http://127.0.0.1:8000/chat';
 
 // Image mapping: which word from the backend belongs to which image?
 const EMOTIONS = {
-    'neutral': './images/slime_neutral.png',
-    'happy': './images/slime_happy.png',
-    'sad': './images/slime_sad.png',
-    'thinking': './images/slime_thinking.png',
-    'celebrate': './images/slime_celebrate.png'
+    'neutral': './images/slimeDefault.png',
+    'happy': './images/slimeHappy.png',
+    'sad': './images/slimeSad.png',
+    'thinking': './images/slimeTalking.png',
+    'celebrate': './images/slimeHappy.png'
 };
 
 // State Variables
