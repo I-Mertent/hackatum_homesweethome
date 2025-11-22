@@ -29,11 +29,13 @@ const Game = (function() {
         isTyping: false,
         canInput: false,
         isWaitingForBackend: false, // NEU: Verhindert Interaktion während des Ladens
-        onSequenceComplete: null 
+        onSequenceComplete: null,
+        thinkingAnimationInterval: null // NEU: Für die "..." Animation
     };
 
     // --- DOM ELEMENTE ---
     const DOM = {
+        chatText: document.getElementById('chat-text'),
         chatText: document.getElementById('chat-text'),
         userInput: document.getElementById('user-input'),
         sendButton: document.getElementById('send-button'),
@@ -107,6 +109,21 @@ const Game = (function() {
         DOM.character.src = path;
     }
 
+    function startThinkingAnimation() {
+        let dotCount = 0;
+        State.thinkingAnimationInterval = setInterval(() => {
+            dotCount = (dotCount % 3) + 1; // Cycles: 1, 2, 3, 1, 2, 3...
+            DOM.chatText.textContent = '.'.repeat(dotCount);
+        }, 500); // Change every 500ms
+    }
+
+    function stopThinkingAnimation() {
+        if (State.thinkingAnimationInterval) {
+            clearInterval(State.thinkingAnimationInterval);
+            State.thinkingAnimationInterval = null;
+        }
+    }
+
     // --- CORE LOGIC ---
 
     function advance() {
@@ -165,8 +182,10 @@ const Game = (function() {
         setInputLock(true);
         DOM.userInput.value = ''; 
         DOM.userInput.placeholder = "Thinking...";
-        DOM.chatText.textContent = "...";
         setEmotion('thinking');
+
+        DOM.chatText.classList.add('is-thinking');
+        startThinkingAnimation();
 
         const payload = {
             message: text,
@@ -203,7 +222,9 @@ const Game = (function() {
                 } else {
                     // Alle Versuche aufgebraucht -> Endgültiger Fehler
                     console.error("Alle Verbindungsversuche gescheitert.");
-                    State.isWaitingForBackend = false; 
+                    State.isWaitingForBackend = false;
+                    stopThinkingAnimation();
+                    DOM.chatText.classList.remove('is-thinking');
                     Game.displaySystemMessage("Error: Could not reach the wizard (Backend offline).", "sad");
                     return; // Abbruch
                 }
@@ -213,11 +234,17 @@ const Game = (function() {
         // 2. Erfolg verarbeiten (nur wenn success true ist)
         if (success && responseData) {
             State.isWaitingForBackend = false;
+            stopThinkingAnimation();
+            DOM.chatText.classList.remove('is-thinking');
             
             State.chatHistory.push({ role: "user", content: text });
             State.chatHistory.push({ role: "assistant", content: responseData.response });
 
             Game.displaySystemMessage(responseData.response, responseData.emotion || 'neutral');
+        } else {
+            State.isWaitingForBackend = false;
+            stopThinkingAnimation();
+            DOM.chatText.classList.remove('is-thinking'); 
         }
     }
 

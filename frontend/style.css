@@ -1,88 +1,104 @@
 /* General Setup */
 body {
-    background-color: #333;
+    background-color: #333; /* Dark background */
     display: flex;
     justify-content: center;
     align-items: center;
     height: 100vh;
     margin: 0;
-    padding: 0;
     font-family: 'Press Start 2P', system-ui, monospace;
     overflow: hidden;
 }
 
 /* 🖼️ The Game World Container */
 #game-container {
-    width: 100%;          
-    height: 100vh;         
+    width: 95vw;          
+    height: 90vh;         
+
     max-width: 1600px;
 
-    /* FIX: Relative path (removed leading slash) */
+    /* 1. The path to your image */
     background-image: url('images/background.png'); 
     
+    /* 2. Scale the image to cover the entire container without stretching distorting */
     background-size: cover; 
-    background-position: center;
+    
+    /* 3. Center the image */
+    background-position: 70% center;
+    
+    /* 4. Do not repeat the image */
     background-repeat: no-repeat;
 
-    /* CRITICAL: Ensure background scales nicely like pixel art */
+    /* 5. CRITICAL: Ensure background scales nicely like pixel art */
     image-rendering: pixelated;
     image-rendering: -moz-crisp-edges;
     image-rendering: -webkit-optimize-contrast;
 
     position: relative;
     border: 4px solid #000;
+    /* Optional: Use background image for terrain */
 }
 
-/* 🚶‍♂️ Character Sprite */
+/* 🚶‍♂️ Character Sprite Placeholder (use an actual pixel image) */
 #character {
     position: absolute;
-    width: 400px; 
-    height: 400px; 
+    /* Use the actual dimensions of your sprite if you know them. 
+       If not, the image will display at its native resolution. */
+    width: 400px; /* Example size: change this to your sprite width */
+    height: 400px; /* Example size: change this to your sprite height */
     
+    /* Positioning within the #game-container */
     top: 50%;
     left: 5%;
     transform: translateY(-50%);
 
     animation: slimeFloat 2s ease-in-out infinite;
     
+    /* CRITICAL for pixel art scaling! */
     image-rendering: pixelated;
     image-rendering: -moz-crisp-edges;
     image-rendering: -webkit-optimize-contrast;
 }
 
-/* 💬 Chat Box Container */
+/* 💬 Chat Box Container (fixed position at the bottom) */
 #chat-box-container {
     position: absolute;
     bottom: 10px;
     left: 10px;
     right: 10px;
-    height: 25%; 
-    padding: 20px; 
 
-    border: 4px solid #000; 
+    height: 25%; /* More vertical space for longer messages */
+
+    padding: 20px; /* Larger inner spacing for better readability */
+
+    border: 4px solid #000; /* Stronger pixel-style frame */
     background-color: #fff;
 
     box-shadow: 
-        4px 4px 0px 0px #000,       
-        -4px -4px 0px 0px #ccc inset, 
+        4px 4px 0px 0px #000,       /* Outer dark shadow for depth */
+        -4px -4px 0px 0px #ccc inset, /* Inner light shadow for highlight */
         4px -4px 0px 0px #000,
         -4px 4px 0px 0px #000;
 
     color: #000;
-    font-family: 'Press Start 2P', system-ui, monospace; 
-    font-size: 20px; 
-    line-height: 1.5; 
 
-    max-height: 40%; 
+    font-family: 'Press Start 2P', system-ui, monospace; /* Retro pixel font */
+    font-size: 20px; /* Fixed readable font size */
+    line-height: 1.5; /* More breathing room between lines */
+
+    max-height: 40%; /* Prevents overflow when window is small */
+
     display: flex;
-    flex-direction: column; 
-    justify-content: space-between; 
+    flex-direction: column; /* Vertical layout for text + input */
+    justify-content: space-between; /* Chat text at top, input hint at bottom */
 
-    overflow-y: hidden; 
-    cursor: pointer; /* UI Hint: Clickable */
+    overflow-y: hidden; /* Avoid scrollbar in pixel UI */
+    cursor: pointer;
 }
 
+
 #chat-box {
+    /* Inner padding and simple cleanup */
     padding: 5px;
     min-height: 60px;
 }
@@ -90,49 +106,71 @@ body {
 #chat-text {
     margin-top: 0;
     margin-bottom: 0;
+
     flex-grow: 1;
+    /* Use a mono font for the classic feel */
     font-family: 'Press Start 2P', system-ui, monospace; 
 }
 
-/* 📝 User Input Area */
+/* 📝 User Input Area Styling */
 #user-input-area {
     display: flex;
     margin-top: 5px;
+    margin-bottom: 0;
+    padding-top: 5px; /* Space between displayed chat and input */
     padding-top: 5px;
-    gap: 5px; 
+    gap: 5px; /* Space between input field and button */
 }
 
 #user-input {
     flex-grow: 1;
-    padding: 15px; 
-    border: 4px solid #000; 
+    padding: 15px; /* Larger padding for a chunkier, retro feel */
+    border: 4px solid #000; /* Thick frame to match pixel-art style */
     background-color: #eee;
-    font-family: 'Press Start 2P', system-ui, monospace; 
-    font-size: 18px; 
-    outline: none; 
+
+    font-family: 'Press Start 2P', system-ui, monospace; /* Pixel-style input font */
+    font-size: 18px; /* Bigger, readable typing size */
+
+    outline: none; /* Remove blue browser outline */
 }
 
 #send-button {
-    padding: 15px 20px; 
-    border: 4px solid #000; 
-    background-color: #88c; 
+    padding: 15px 20px; /* Larger button for better clickability */
+    border: 4px solid #000; /* Strong pixel-art frame */
+    background-color: #88c; /* Soft purple-blue background */
     color: #fff;
     cursor: pointer;
-    font-family: 'Press Start 2P', system-ui, monospace; 
-    font-size: 18px; 
+
+    font-family: 'Press Start 2P', system-ui, monospace; /* Match UI font */
+    font-size: 18px; /* Consistent size with input field */
     font-weight: bold;
-    box-shadow: 4px 4px 0px 0px #000; 
-    transition: transform 0.05s, box-shadow 0.05s; 
+
+    box-shadow: 4px 4px 0px 0px #000; /* Classic pixel shadow */
+    transition: transform 0.05s, box-shadow 0.05s; /* Quick responsive press effect */
 }
 
+
 #send-button:active {
+    /* Push button down when clicked */
     transform: translate(2px, 2px);
     box-shadow: none;
 }
 
-/* 🌊 Animations */
+/* 🌊 Define the movement */
 @keyframes slimeFloat {
-    0% { transform: translateY(-50%) translateY(-5px); }
-    50% { transform: translateY(-50%) translateY(5px); }
-    100% { transform: translateY(-50%) translateY(-5px); }
+    0% {
+        /* Start position: 2px up from the default */
+        transform: translateY(-50%) translateY(-5px); 
+    }
+    50% {
+        /* Middle position: 2px down from the default */
+        transform: translateY(-50%) translateY(5px);
+    }
+    100% {
+        /* End position: Return to the start */
+        transform: translateY(-50%) translateY(-5px);
+    }
 }
+
+
+/* Note: The thinking animation is now handled by JavaScript in script.js */
