@@ -17,6 +17,18 @@ except ImportError:
     # Mock function to prevent crash during setup, but will fail if called
     def solve(req): return {"success": False, "message": "Solver file missing"}
 
+
+#====================================================================
+# LOGGING SETUP
+#====================================================================
+import logging
+
+logging.basicConfig(
+    level=logging.DEBUG, 
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
 # ====================================================================
 # 2. SETUP & CONFIGURATION
 # ====================================================================
@@ -109,6 +121,7 @@ async def chat_endpoint(request: ChatRequest):
     messages.append({"role": "user", "content": request.message})
 
     # --- STEP 1: ASK OPENAI ---
+    logging.debug("Sending request to OpenAI Chat Completion...")
     try:
         response = client.chat.completions.create(
             model="gpt-5-mini",
@@ -118,6 +131,8 @@ async def chat_endpoint(request: ChatRequest):
         )
     except Exception as e:
         return {"response": f"API Error: {str(e)}", "emotion": "sad"}
+    
+    logging.debug("Received response from OpenAI.")
 
     response_message = response.choices[0].message
     

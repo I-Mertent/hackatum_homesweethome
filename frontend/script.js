@@ -10,6 +10,8 @@ const Game = (function() {
         API_URL: 'http://127.0.0.1:8000/chat',
         TYPING_SPEED: 30,
         MAX_CHUNK_LENGTH: 220,
+        RETRY_COUNT : 3,           // NEU: Anzahl der Wiederholungsversuche
+        RETRY_DELAY : 1000,        // NEU: Wartezeit zwischen den Versuchen (ms)
         EMOTIONS: {
             'neutral': 'images/slimeDefault.png',
             'happy': 'images/slimeHappy.png',
