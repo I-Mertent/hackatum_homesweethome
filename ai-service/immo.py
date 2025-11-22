@@ -175,7 +175,7 @@ class RealEstateAnalyzer:
         
         properties:list = self.search_with_dto(region, property_type, size)
         if len(properties) == 0:
-            return 0.0
+            raise ValueError("Keine Immobilien gefunden für die angegebene Region und Größe.")
         
         prices = [d["buyingPrice"] for d in properties if d.get("buyingPrice") is not None]
         median_price = statistics.median(prices)

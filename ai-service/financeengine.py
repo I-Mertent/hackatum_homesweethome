@@ -1,7 +1,15 @@
+import logging
 from pydantic import BaseModel
 from typing import Literal, Optional, List, Any
 import math
 from immo import RateLimitedAPIClient, RealEstateAnalyzer
+
+logging.basicConfig(
+    level=logging.INFO, 
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
 
 # --- KONFIGURATION (Hier Werte für Hackathon anpassen) ---
 PORT = 8001
@@ -10,6 +18,7 @@ MIN_DOWN_PAYMENT = 0.20        # 20% Eigenkapital-Quote (Soft Rule)
 MAX_DTI = 0.40                 # Max 40% vom Netto für Kreditrate
 MORTGAGE_RATE = 0.045          # 4.5% Bauzins
 MORTGAGE_REPAYMENT = 0.02      # 2.0% Tilgung
+DEFAULT_FALLBACK_PRICE = 400000  # Fallback Preis, wenn API fehlschlägt
 
 # Mock-Preise pro m² (Falls User keinen Preis nennt)
 REGION_PRICES = {
@@ -65,7 +74,13 @@ def estimate_price(region: str, size: int, type: str) -> float:
     req = RateLimitedAPIClient("https://thinkimmo-api.mgraetz.de/", "")
     analyzer = RealEstateAnalyzer(req)
 
-    return analyzer.calculate_median_price(region, type, size)
+    try:
+        price = analyzer.calculate_median_price(region, type, size)
+    except ValueError:
+        # Fallback auf Durchschnittspreis
+        price = DEFAULT_FALLBACK_PRICE # Default fallback price
+
+    return price
 
 def get_max_loan_amount(net_income, liabilities):
     # Wie viel Rate kann er zahlen?
@@ -81,6 +96,12 @@ def get_max_loan_amount(net_income, liabilities):
 # --- 3. MAIN SOLVER LOGIC ---
 
 def solve(req: CalculationRequest):
+    logger.info(f"--- STARTING CALCULATION: Mode={req.mode} ---")
+
+    # Log input data
+    logger.info(f"Input Net Income: {req.financials.net_income} | Equity: {req.financials.current_equity}")
+    logger.info(f"Input Region: {req.variables.region_input} | Size: {req.variables.approx_size} | Savings Rate: {req.variables.monthly_savings}")
+    
     # A. Preprocessing
     # Preis ermitteln (Input oder Schätzung)
     if req.variables.target_price:
@@ -90,6 +111,10 @@ def solve(req: CalculationRequest):
 
     closing_costs = price * CLOSING_COSTS_PERCENT
     max_loan = get_max_loan_amount(req.financials.net_income, req.financials.existing_liabilities)
+    
+    # Log key calculated values
+    logger.info(f"Maximum possible loan (Max DTI): {max_loan}")
+    logger.info(f"Estimated total cost incl. closing costs: {price + closing_costs}")
     
     # Rendite für Simulation
     annual_interest = SAVINGS_INTEREST[req.strategy.risk_tolerance]
@@ -211,3 +236,21 @@ def solve(req: CalculationRequest):
         )
 
     return CalculationResult(success=False, result_value=0, result_unit="", message="Fehler", details={}, timeline=[])
+
+
+if __name__ == "__main__":
+    # Testaufruf
+    test_req = CalculationRequest(
+        mode="solve_for_time",
+        financials=Financials(
+            net_income=1,
+            current_equity=10,
+            existing_liabilities=500
+        ),
+        variables=Variables(
+            monthly_savings=800,
+        ),
+        strategy=Strategy(risk_tolerance="medium")
+    )
+    result = solve(test_req)
+    logger.info(f"Calculation Result: {result.model_dump_json()}")
