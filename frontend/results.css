@@ -1,133 +1,154 @@
-/* results.css */
+/* results.css – Final Version for Split Screen */
 
-/* Character Image Styling */
-#result-character {
+/* =========================================
+   1. CHARACTER POSITIONING
+   ========================================= */
+/* We use the #character ID to stay consistent with basic.html */
+#character {
     position: absolute;
-    width: 400px;
-    height: 400px;
-    top: 50%;
-    left: 5%;
-    transform: translateY(-50%);
+    
+    /* Smaller and slightly higher than in the intro
+       so it doesn't get covered by the chat */
+    width: 280px; 
+    height: 280px;
+    
+    top: 55%;          /* Vertical position (rough middle) */
+    left: 1%;          /* Aligned to the left side */
+    transform: translateY(-50%); /* Perfect vertical centering */
+    
     animation: slimeFloat 2s ease-in-out infinite;
     
-    /* CRITICAL for pixel art scaling! */
+    /* Pixel-art rendering */
     image-rendering: pixelated;
     image-rendering: -moz-crisp-edges;
     image-rendering: -webkit-optimize-contrast;
-    z-index: 1;
+    
+    z-index: 1; /* Behind the panel but above the background */
 }
 
-/* 1. General Panel Positioning and Styling */
+/* =========================================
+   2. RESULTS PANEL (Strategy Map)
+   ========================================= */
 #results-panel {
     position: absolute;
-    top: 50%;
+    
+    /* Positioned in the upper area, leaving space for chat below */
+    top: 35%; 
     left: 50%;
-    transform: translate(-50%, -50%); /* Center the panel */
+    transform: translate(-50%, -50%); 
+    
+    /* Size limits */
     width: 80%;
     max-width: 900px; 
-    height: 85%;
-    max-height: 800px;
+    
+    /* IMPORTANT: reduced from ~85% to ~55% height
+       so the lower 30–40% of the screen stays free for the chat */
+    height: 60%; 
+    max-height: 700px;
 
     background-color: #fff;
     border: 4px solid #000;
+    
+    /* Shadows for depth */
     box-shadow: 
         6px 6px 0px 0px #000, 
         -6px -6px 0px 0px #ccc inset;
-    padding: 30px;
+        
+    padding: 20px 30px;
     
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    overflow-y: auto; /* Allow scrolling for long timelines */
+    gap: 15px;
+    
+    overflow-y: auto; /* Allow scrolling when the list is long */
+    z-index: 5; /* Above the character */
 }
 
-/* 2. Text Styles */
+/* =========================================
+   3. TYPOGRAPHY & HEADINGS
+   ========================================= */
 .pixel-font {
     font-family: 'Press Start 2P', system-ui, monospace;
     color: #000;
 }
 
 #results-panel h1 {
-    font-size: 2.2em; 
+    font-size: 1.8em; /* Slightly smaller than before */
     color: #333; 
     border-bottom: 3px solid #000;
-    padding-bottom: 15px;
+    padding-bottom: 10px;
+    margin-top: 0;
     text-align: center;
 }
 
 #results-panel h2 {
-    font-size: 1.4em;
+    font-size: 1.2em;
     color: #555;
-    margin-top: 15px;
-    text-align: left;
-}
-
-.result-summary {
-    font-size: 1.6em;
-    color: #008000; 
-    text-align: center;
     margin-top: 10px;
+    margin-bottom: 5px;
+    text-align: left;
+    text-transform: uppercase;
 }
 
-.highlight-value {
-    color: #88c; /* Matches your send button color */
-    font-size: 1.1em;
-}
-
-/* 3. Details List Styling */
+/* =========================================
+   4. DATA LIST STYLING
+   ========================================= */
 .pixel-list {
     list-style: none;
     padding: 0;
-    font-size: 1.1em;
+    font-size: 1.0em; /* More compact */
 }
 
 .pixel-list li {
     background-color: #f0f0f0; 
-    padding: 8px 15px;
-    margin-bottom: 5px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
     border: 1px solid #ccc;
+    
     display: flex;
     justify-content: space-between;
+    align-items: center;
 }
 
-/* 4. Timeline Section Styling */
-#timeline-section p {
-    font-size: 0.9em;
-    padding: 2px 0;
-    margin: 0;
+.pixel-list li span:first-child {
+    font-weight: bold;
+    color: #444;
 }
 
-/* 5. Button Styling */
-.pixel-button {
-    padding: 15px 25px;
-    border: 4px solid #000;
-    background-color: #88c;
-    color: #fff;
-    cursor: pointer;
-    font-family: 'Press Start 2P', system-ui, monospace;
-    font-size: 1.2em;
-    box-shadow: 4px 4px 0px 0px #000;
-    transition: transform 0.05s, box-shadow 0.05s;
-    margin-top: 20px;
-    display: block;
-    width: fit-content;
-    margin: 20px auto 0 auto; /* Center button */
+.pixel-list li span:last-child {
+    color: #000;
 }
 
-.pixel-button:active {
-    transform: translate(2px, 2px);
-    box-shadow: none;
+/* =========================================
+   5. TIMELINE SECTION (Horizontal Scroll)
+   ========================================= */
+#timeline-section {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 2px dashed #ccc;
 }
 
-/* Character Animation */
+/* If you render the timeline as horizontal blocks */
+#timeline-section > div {
+    /* Forces horizontal layout if you're using flexbox in JS */
+    scrollbar-width: thin;
+    scrollbar-color: #88c #f0f0f0;
+}
+
+/* =========================================
+   6. CHAT OVERRIDE (Safety Layer)
+   ========================================= */
+/* Make sure the chat always sits on top */
+#chat-box-container {
+    z-index: 100; 
+    /* The positional rules (bottom: 10px) come from style.css */
+}
+
+/* =========================================
+   7. ANIMATIONS
+   ========================================= */
 @keyframes slimeFloat {
-    0% {
-        transform: translateY(-50%) translateY(-5px); 
-    }
-    50% {
-        transform: translateY(-50%) translateY(5px);
-    }
-    100% {
-        transform: translateY(-50%) translateY(-5px);
-    }
+    0%   { transform: translateY(-50%) translateY(-5px); }
+    50%  { transform: translateY(-50%) translateY(5px); }
+    100% { transform: translateY(-50%) translateY(-5px); }
 }
