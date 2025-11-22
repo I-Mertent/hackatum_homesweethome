@@ -1,7 +1,7 @@
 // --- CONFIGURATION ---
 const API_URL = 'http://127.0.0.1:8000/chat';
 
-// Bilder-Mapping: Welches Wort vom Backend gehört zu welchem Bild?
+// Image mapping: which word from the backend belongs to which image?
 const EMOTIONS = {
     'neutral': './images/slime_neutral.png',
     'happy': './images/slime_happy.png',
@@ -11,8 +11,8 @@ const EMOTIONS = {
 };
 
 // State Variables
-let chatHistory = [];          // Speichert den Verlauf für das Backend
-let currentMessageChunks = []; // Für den Typing-Effekt
+let chatHistory = [];          // Stores the conversation history for the backend
+let currentMessageChunks = []; // For the typing effect
 let currentChunkIndex = 0;     
 let isTyping = false;          
 
@@ -22,15 +22,15 @@ const userInput = document.getElementById('user-input');
 const sendButton = document.getElementById('send-button');
 const characterImage = document.getElementById('character');
 
-// --- HELPER: Bild ändern ---
+// --- HELPER: Change image ---
 function setCharacterEmotion(emotion) {
     console.log("Changing emotion to:", emotion); // Debugging
-    // Wenn die Emotion nicht existiert (z.B. Tippfehler), nimm neutral
+    // If the emotion does not exist (e.g. typo), use neutral
     const imagePath = EMOTIONS[emotion] || EMOTIONS['neutral'];
     characterImage.src = imagePath;
 }
 
-// --- HELPER: Text in Stücke teilen (Chunking) ---
+// --- HELPER: Split text into chunks (Chunking) ---
 function chunkText(text, maxChunkLength = 80) {
     const chunks = [];
     let currentChunk = '';
@@ -48,12 +48,12 @@ function chunkText(text, maxChunkLength = 80) {
     return chunks;
 }
 
-// --- HELPER: Text weiterklicken (Advance) ---
+// --- HELPER: Click through text (Advance) ---
 function advanceText() {
-    // Wenn gerade getippt wird, brich ab (oder mach Instant-Finish, optional)
+    // If text is currently being typed, do nothing (or implement instant-finish, optional)
     if (isTyping) return;
 
-    // Nächsten Chunk anzeigen
+    // Show next chunk
     if (currentChunkIndex < currentMessageChunks.length - 1) {
         currentChunkIndex++;
         const nextChunk = currentMessageChunks[currentChunkIndex];
@@ -61,14 +61,14 @@ function advanceText() {
         
         typeOutChunk(nextChunk + indicator);
     } else {
-        // Text zu Ende: Input wieder freigeben
+        // End of text: re-enable input
         currentMessageChunks = [];
         currentChunkIndex = 0;
         userInput.placeholder = "Type your message...";
         userInput.disabled = false;
         userInput.focus();
         
-        // Optional: Nach dem Sprechen wieder neutral gucken?
+        // Optional: Go back to neutral expression after speaking?
         // setCharacterEmotion('neutral'); 
     }
 }
@@ -78,7 +78,7 @@ function typeOutChunk(text) {
     isTyping = true;
     chatTextElement.textContent = '';
     let charIndex = 0;
-    const typingSpeed = 30; // Geschwindigkeit in ms
+    const typingSpeed = 30; // Speed in ms
 
     function typeChar() {
         if (charIndex < text.length) {
@@ -92,37 +92,37 @@ function typeOutChunk(text) {
     typeChar();
 }
 
-// --- MAIN FUNCTION: Nachricht senden ---
+// --- MAIN FUNCTION: Send message ---
 async function sendMessage() {
-    // Wenn Text noch läuft -> Weiterklicken
+    // If there is still text left -> advance
     if (currentMessageChunks.length > 0 && !isTyping) {
         advanceText();
         return;
     }
     
-    if (isTyping) return; // Blockieren während Typing
+    if (isTyping) return; // Block while typing
 
     const text = userInput.value.trim();
     if (!text) return;
 
-    // 1. UI Updates
+    // 1. UI updates
     userInput.value = '';
     userInput.disabled = true; 
     userInput.placeholder = "Thinking...";
     
-    // Kirby denkt nach
+    // Kirby is thinking
     setCharacterEmotion('thinking');
     chatTextElement.textContent = "...";
 
-    // 2. Request vorbereiten
-    // Wir schicken die Nachricht + History an das Backend
+    // 2. Prepare request
+    // We send the message + history to the backend
     const payload = {
         message: text,
         history: chatHistory
     };
 
     try {
-        // 3. Fetch an Python Backend
+        // 3. Fetch to Python backend
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: {
@@ -135,18 +135,18 @@ async function sendMessage() {
 
         const data = await response.json();
         
-        // Daten vom Backend: { "response": "Hallo...", "emotion": "happy" }
+        // Data from backend: { "response": "Hallo...", "emotion": "happy" }
         const botReply = data.response;
         const botEmotion = data.emotion || 'neutral';
 
-        // 4. History updaten (damit der Bot Kontext behält)
+        // 4. Update history (so the bot keeps context)
         chatHistory.push({ role: "user", content: text });
         chatHistory.push({ role: "assistant", content: botReply });
 
-        // 5. UI mit Antwort updaten
+        // 5. Update UI with answer
         setCharacterEmotion(botEmotion);
         
-        // Text starten
+        // Start text
         currentMessageChunks = chunkText(botReply);
         currentChunkIndex = -1; 
         advanceText(); 
@@ -172,7 +172,7 @@ userInput.addEventListener('keypress', function(event) {
 // --- INIT ---
 window.onload = function() {
     setCharacterEmotion('neutral');
-    // Startnachricht
+    // Initial message
     currentMessageChunks = ["Connection initialized.", "Hello! I am Homie, your financial coach. ▼"];
     currentChunkIndex = -1; 
     advanceText();
