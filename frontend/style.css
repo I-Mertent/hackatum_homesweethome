@@ -12,13 +12,13 @@ body {
 
 /* 🖼️ The Game World Container */
 #game-container {
-    width: 90vw;
-    height: 85vh;
+    width: 95vw;          
+    height: 90vh;         
 
-    max-width: 1200px;
+    max-width: 1600px;
 
     /* 1. The path to your image */
-    background-image: url('images/background.png'); 
+    background-image: url('/images/background.png'); 
     
     /* 2. Scale the image to cover the entire container without stretching distorting */
     background-size: cover; 
@@ -120,7 +120,7 @@ body {
     border: 2px solid #000;
     background-color: #eee;
     font-family: 'Press Start 2P', system-ui, monospace;
-    font-size: 17px;
+    font-size: 10px;
     outline: none; /* Remove default focus glow */
 }
 
