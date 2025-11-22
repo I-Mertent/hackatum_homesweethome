@@ -208,7 +208,7 @@ const Game = (function() {
                 
                 // Auto-Start Callback
                 () => {
-                    this.sendMessage("Hello Homy, please tell me more about you and this experience.");
+                    this.sendMessage("Hello Homy, please tell me more about you and this experience. But please keep it reasonably short.");
                 }
             );
             this.setupEventListeners();
