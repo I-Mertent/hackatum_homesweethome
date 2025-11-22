@@ -32,6 +32,7 @@ class Variables(BaseModel):
     monthly_savings: Optional[float] = None
     target_price: Optional[float] = None
     target_years: Optional[int] = None
+    type: Optional[Literal["APPARTMENTBUY", "HOUSEBUY", "LANDBUY", "GARAGEBUY", "OFFICEBUY"]] = None
     region_input: str = "Deutschland"
     approx_size: int = 100
 
