@@ -110,6 +110,7 @@ body {
     flex-grow: 1;
     /* Use a mono font for the classic feel */
     font-family: 'Press Start 2P', system-ui, monospace; 
+    white-space: pre-wrap;
 }
 
 /* 📝 User Input Area Styling */

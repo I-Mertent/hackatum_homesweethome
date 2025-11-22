@@ -39,7 +39,6 @@ const Game = (function() {
     // --- DOM ELEMENTE ---
     const DOM = {
         chatText: document.getElementById('chat-text'),
-        chatText: document.getElementById('chat-text'),
         userInput: document.getElementById('user-input'),
         sendButton: document.getElementById('send-button'),
         character: document.getElementById('character'),
@@ -48,7 +47,7 @@ const Game = (function() {
 
     // --- INTERNE HELFER ---
 
-    function chunkText(text) {
+    /* function chunkText(text) {
         const chunks = [];
         let currentChunk = '';
         const words = text.split(' ');
@@ -62,6 +61,41 @@ const Game = (function() {
             }
         }
         if (currentChunk.trim() !== '') chunks.push(currentChunk.trim());
+        return chunks;
+    } */
+
+    function chunkText(text) {
+        const chunks = [];
+        let currentChunk = '';
+        
+        // 1. Pre-formatting: Add spaces around newlines so split(' ') catches them
+        // This ensures "Word\nWord" becomes ["Word", "\n", "Word"]
+        const normalizedText = text.replace(/\n/g, ' \n ');
+        const words = normalizedText.split(' ');
+
+        for (const word of words) {
+            // FORCE NEW CHUNK on double newline (Paragraph break)
+            if (word === '\n' && currentChunk.endsWith('\n')) {
+                chunks.push(currentChunk);
+                currentChunk = '';
+                continue; 
+            }
+            // 2. Check if adding the next word exceeds the limit
+            if ((currentChunk + ' ' + word).length > CONFIG.MAX_CHUNK_LENGTH) {
+                chunks.push(currentChunk); // Push what we have
+                currentChunk = word === '\n' ? '' : word; // Start new, handle leading newline
+            } else {
+                // 3. Smart Append: Don't add a space if the word is a newline
+                // or if the previous char was a newline.
+                let prefix = ' ';
+                if (currentChunk === '' || word === '\n' || currentChunk.endsWith('\n')) {
+                    prefix = '';
+                }
+                currentChunk += prefix + word;
+            }
+        }
+        
+        if (currentChunk) chunks.push(currentChunk);
         return chunks;
     }
 
