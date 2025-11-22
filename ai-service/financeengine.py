@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from typing import Literal, Optional, List, Any
 import math
+from immo import RateLimitedAPIClient, RealEstateAnalyzer
 
 # --- KONFIGURATION (Hier Werte für Hackathon anpassen) ---
 PORT = 8001
@@ -32,8 +33,9 @@ class Variables(BaseModel):
     monthly_savings: Optional[float] = None
     target_price: Optional[float] = None
     target_years: Optional[int] = None
+    type: Optional[Literal["APPARTMENTBUY", "HOUSEBUY", "LANDBUY", "GARAGEBUY", "OFFICEBUY"]] = None
     region_input: str = "Deutschland"
-    approx_size: int = 100
+    approx_size: Optional[int] = None
 
 class Strategy(BaseModel):
     risk_tolerance: Literal["low", "medium", "high"] = "medium"
@@ -59,14 +61,11 @@ class CalculationResult(BaseModel):
 
 # --- 2. HELPER FUNCTIONS ---
 
-def estimate_price(region: str, size: int) -> float:
-    reg = region.lower()
-    price_sqm = DEFAULT_SQM_PRICE
-    for key, val in REGION_PRICES.items():
-        if key in reg:
-            price_sqm = val
-            break
-    return price_sqm * size
+def estimate_price(region: str, size: int, type: str) -> float:
+    req = RateLimitedAPIClient("https://thinkimmo-api.mgraetz.de/", "")
+    analyzer = RealEstateAnalyzer(req)
+
+    return analyzer.calculate_median_price(region, type, size)
 
 def get_max_loan_amount(net_income, liabilities):
     # Wie viel Rate kann er zahlen?
@@ -87,7 +86,7 @@ def solve(req: CalculationRequest):
     if req.variables.target_price:
         price = req.variables.target_price
     else:
-        price = estimate_price(req.variables.region_input, req.variables.approx_size)
+        price = estimate_price(req.variables.region_input, req.variables.approx_size, req.variables.type)
 
     closing_costs = price * CLOSING_COSTS_PERCENT
     max_loan = get_max_loan_amount(req.financials.net_income, req.financials.existing_liabilities)
