@@ -39,7 +39,7 @@ class Variables(BaseModel):
     target_price: Optional[float] = None
     target_years: Optional[int] = None
     type: Optional[Literal["APPARTMENTBUY", "HOUSEBUY", "LANDBUY", "GARAGEBUY", "OFFICEBUY"]] = None
-    region_input: str = "Deutschland"
+    city_or_region_input: str = "Deutschland"
     approx_size: Optional[int] = None
 
 class Strategy(BaseModel):
@@ -111,7 +111,7 @@ def solve(req: CalculationRequest):
         price = req.variables.target_price
         logger.info(f"Using User-Defined Target Price: {price:,.2f}")
     else:
-        price = estimate_price(req.variables.region_input, req.variables.approx_size, req.variables.type)
+        price = estimate_price(req.variables.city_or_region_input, req.variables.approx_size, req.variables.type)
 
     closing_costs = price * CLOSING_COSTS_PERCENT
     max_loan = get_max_loan_amount(req.financials.net_income, req.financials.existing_monthly_liabilities)
@@ -245,7 +245,7 @@ if __name__ == "__main__":
         ),
         variables=Variables(
             monthly_savings=1000,
-            region_input="Berlin",
+            city_or_region_input="Berlin",
             approx_size=75,
             type="APPARTMENTBUY"
         ),

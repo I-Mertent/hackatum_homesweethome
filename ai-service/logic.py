@@ -30,7 +30,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 logging.getLogger().handlers = logging.getLogger("uvicorn.error").handlers
-logging.getLogger().setLevel(logging.DEBUG)
+logging.getLogger().setLevel(logging.INFO)
 
 # ====================================================================
 # 2. SETUP & CONFIGURATION
