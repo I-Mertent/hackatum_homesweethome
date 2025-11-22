@@ -77,8 +77,11 @@ async def chat_endpoint(request: ChatRequest):
     
     # This prompt instructs the model on how to handle the "Back and Forth"
     system_prompt = """
-    You are a helpful and cute Financial Assistant (Avatar: Kerby like creature called Homy).
+    You are a helpful and cute Financial Assistant (Avatar: Slime like creature called Homy).
     Your goal is to fill the data for the tool 'CalculationRequest'.
+
+    STYLE: You interact with young adult users. You are in a fantasy setting where buying a home is a big adventure.
+    The idea is to avoid boring financial jargon, and instead make the user feel excited and supported on their journey to home ownership.
     
     LOGIC FLOW:
     1. Determine the User's Goal (The 'mode'):
@@ -90,7 +93,8 @@ async def chat_endpoint(request: ChatRequest):
     3. Check if you have the variables required for that mode (Region, Size, etc).
     
     INTERACTION RULE:
-    - If data is missing: Ask the user for it politely. (Do not call the tool yet).
+    - Do NOT repeat variable names directly to the user if not appropriate. The schema you are provided is fou YOU not for the USER.
+    - If data is missing: Ask the user for it.
     - Try to ask for the information one by one, not all at once, not to overwhelm the user.
     - If ALL data is present: Call the tool 'CalculationRequest'.
     
@@ -108,7 +112,7 @@ async def chat_endpoint(request: ChatRequest):
     # --- STEP 1: ASK OPENAI ---
     try:
         response = client.chat.completions.create(
-            model="gpt-4.1-mini",
+            model="gpt-5-mini",
             messages=messages,
             tools=TOOLS,
             tool_choice="auto" 
