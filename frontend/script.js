@@ -14,7 +14,8 @@ const EMOTIONS = {
 let chatHistory = [];          // Stores the conversation history for the backend
 let currentMessageChunks = []; // For the typing effect
 let currentChunkIndex = 0;     
-let isTyping = false;          
+let isTyping = false;
+let canSendInput = false;        
 
 // --- DOM ELEMENTS ---
 const chatTextElement = document.getElementById('chat-text');
@@ -31,7 +32,7 @@ function setCharacterEmotion(emotion) {
 }
 
 // --- HELPER: Split text into chunks (Chunking) ---
-function chunkText(text, maxChunkLength = 80) {
+function chunkText(text, maxChunkLength = 220) {
     const chunks = [];
     let currentChunk = '';
     const words = text.split(' ');
@@ -50,8 +51,19 @@ function chunkText(text, maxChunkLength = 80) {
 
 // --- HELPER: Click through text (Advance) ---
 function advanceText() {
-    // If text is currently being typed, do nothing (or implement instant-finish, optional)
-    if (isTyping) return;
+    // If text is currently being typed, finish it instantly (UX Improvement)
+    if (isTyping) {
+        // Find the current chunk text (including the indicator)
+        const currentChunk = currentMessageChunks[currentChunkIndex];
+        const indicator = (currentChunkIndex < currentMessageChunks.length - 1) ? ' ▼' : '';
+        chatTextElement.textContent = currentChunk + indicator;
+        isTyping = false;
+        // If finishing typing and this was the final chunk, UNLOCK
+        if (currentChunkIndex === currentMessageChunks.length - 1) {
+             toggleInput(true); // 🔑 UNLOCK INPUT
+        }
+        return; 
+    }
 
     // Show next chunk
     if (currentChunkIndex < currentMessageChunks.length - 1) {
@@ -59,26 +71,34 @@ function advanceText() {
         const nextChunk = currentMessageChunks[currentChunkIndex];
         const indicator = (currentChunkIndex < currentMessageChunks.length - 1) ? ' ▼' : '';
         
-        typeOutChunk(nextChunk + indicator);
+        const isFinalChunk = (currentChunkIndex === currentMessageChunks.length - 1);
+
+        // Type the chunk, and if it's the final chunk, use the callback to UNLOCK
+        typeOutChunk(nextChunk + indicator, () => {
+             if (isFinalChunk) {
+                toggleInput(true); // 🔑 UNLOCK INPUT
+            }
+        });
     } else {
-        // End of text: re-enable input
+        // End of text: Already handled by the callback in the IF block above.
+        // We only reset the state variables here.
         currentMessageChunks = [];
         currentChunkIndex = 0;
-        userInput.placeholder = "Type your message...";
-        userInput.disabled = false;
-        userInput.focus();
         
-        // Optional: Go back to neutral expression after speaking?
-        // setCharacterEmotion('neutral'); 
+        // Ensure the placeholder is correct if no unlock happened
+        if (!canSendInput) {
+            userInput.placeholder = "Type your response...";
+        }
     }
 }
 
 // --- HELPER: Typing Effect ---
-function typeOutChunk(text) {
+// The 'onComplete' function runs AFTER the chunk has finished typing
+function typeOutChunk(text, onComplete = () => {}) {
     isTyping = true;
     chatTextElement.textContent = '';
     let charIndex = 0;
-    const typingSpeed = 30; // Speed in ms
+    const typingSpeed = 30;
 
     function typeChar() {
         if (charIndex < text.length) {
@@ -86,7 +106,9 @@ function typeOutChunk(text) {
             charIndex++;
             setTimeout(typeChar, typingSpeed);
         } else {
+            // Typing is finished
             isTyping = false;
+            onComplete(); // 🔑 Execute the callback function here
         }
     }
     typeChar();
@@ -102,8 +124,18 @@ async function sendMessage() {
     
     if (isTyping) return; // Block while typing
 
+    if (!canSendInput) {
+        // If the LLM message is partially displayed, advance it
+        if (currentMessageChunks.length > 0) {
+            advanceText();
+        }
+        return; 
+    }
+
     const text = userInput.value.trim();
     if (!text) return;
+
+    toggleInput(false);
 
     // 1. UI updates
     userInput.value = '';
@@ -171,9 +203,27 @@ userInput.addEventListener('keypress', function(event) {
 
 // --- INIT ---
 window.onload = function() {
+    toggleInput(false);
     setCharacterEmotion('neutral');
     // Initial message
     currentMessageChunks = ["Connection initialized.", "Hello! I am Homy, your financial coach. ▼"];
     currentChunkIndex = -1; 
     advanceText();
 };
+
+// Input lock
+function toggleInput(enabled) {
+    canSendInput = enabled;
+    userInput.disabled = !enabled;
+    sendButton.disabled = !enabled;
+    
+    // Optional visual change
+    if (enabled) {
+        userInput.placeholder = "Type your response...";
+        userInput.focus();
+        sendButton.style.opacity = '1.0';
+    } else {
+        userInput.placeholder = "Waiting for companion...";
+        sendButton.style.opacity = '0.5';
+    }
+}
