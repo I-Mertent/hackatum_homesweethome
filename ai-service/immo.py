@@ -2,6 +2,7 @@ import time
 import random
 import logging
 import requests
+import statistics
 from datetime import datetime, timedelta
 from typing import Dict, Any, Optional
 
@@ -166,35 +167,45 @@ class RealEstateAnalyzer:
     def __init__(self, client: RateLimitedAPIClient):
         self.client = client
 
-    def calculate_average_price(self, region_code: str) -> float:
+    def calculate_median_price(self, region: str, property_type:str, size) -> float:
         """
         Berechnet den Durchschnittspreis unter Verwendung einer einfachen GET-Suche.
         """
-        logger.info(f"Starte einfache GET-Berechnung für Region: {region_code}")
+        logger.info(f"Starte GET-Berechnung für Region: {region}")
         
-        # Dieses Beispiel würde einen hypothetischen GET-Endpunkt verwenden
-        data = self.client.request("GET", "properties/search", params={"region": region_code})
-        
-        properties = data.get("results", [])
-        if not properties:
+        properties:list = self.search_with_dto(region, property_type, size)
+        if len(properties) == 0:
             return 0.0
-            
-        total_price = sum(p['price'] for p in properties)
-        avg_price = total_price / len(properties)
         
-        return round(avg_price, 2)
+        prices = [d["buyingPrice"] for d in properties if d.get("buyingPrice") is not None]
+        median_price = statistics.median(prices)
+        
+        return median_price
 
-    def search_with_dto(self, dto_criteria: dict):
+    def search_with_dto(self, region: str, property_type: str, size) -> list:
         """
         Ruft Immobiliendaten unter Verwendung des ThinkImmoRequestDto (POST an /thinkimmo) ab.
         """
-        logger.info("Sende erweitertes Such-DTO an /thinkimmo...")
+        dto_criteria = {
+            "active": True,
+            "type": property_type,
+            "sortBy": "desc",
+            "sortKey": "publishDate",
+            "size": 200,
+            "geoSearches": {
+                "geoSearchQuery": region,
+                "geoSearchType": "town"
+             }
+        }
+        logger.info("Sende Such-DTO an /thinkimmo...")
         data = self.client.request("POST", "thinkimmo", json_data=dto_criteria)
         
         properties = data.get("results", [])
         if not properties:
             logger.info("Keine Immobilien für DTO-Suche gefunden.")
             return []
+        if size:
+            properties = list(filter(lambda p: (0.8*size <= p["squareMeter"] <= 1.2*size if p["squareMeter"] else False),properties))
         
         logger.info(f"Gefunden: {len(properties)} Immobilien.")
         return properties
@@ -210,58 +221,7 @@ if __name__ == "__main__":
 
     requester: RateLimitedAPIClient = RateLimitedAPIClient("https://thinkimmo-api.mgraetz.de/", "")
 
-    d ={
-        "active": True,
-        "type": "APPARTMENTBUY",
-        "sortBy": "desc",
-        "sortKey": "pricePerSqm",
-        "geoSearches": {
-            "geoSearchQuery": "Bayern",
-            "geoSearchType": "town"
-            }
-        }
+    real = RealEstateAnalyzer(requester)
 
-    res = requester.request("POST", "/thinkimmo", json_data=d);
-
-    from unittest.mock import MagicMock
+    print(real.calculate_median_price("Berlin", None, 80))
     
-    # Mock setup
-    mock_response_429 = MagicMock()
-    mock_response_429.status_code = 429
-    mock_response_429.headers = {} # No Retry-After header, force calc
-    
-    mock_response_200 = MagicMock()
-    mock_response_200.status_code = 200
-    mock_response_200.json.return_value = {
-        "results": [
-            {"id": 1, "price": 500000},
-            {"id": 2, "price": 550000},
-            {"id": 3, "price": 480000}
-        ]
-    }
-
-    # Side effect: Fail twice with 429, then succeed
-    side_effects = [mock_response_429, mock_response_429, mock_response_200]
-    
-    print("--- STARTING SIMULATION ---")
-    
-    # patch requests.Session.request
-    with requests.Session() as session:
-        client = RateLimitedAPIClient("https://api.vendor.com", "123_secret")
-        
-        # Inject our mock side effects into the client's session
-        client.session.request = MagicMock(side_effect=side_effects)
-        
-        analyzer = RealEstateAnalyzer(client)
-        
-        # Run the calculation
-        # You will see logs indicating retries and backoff
-        avg = analyzer.calculate_average_price("NY-10001")
-        print(f"Result: Average Price is ${avg}")
-        
-        print("\n--- TEST CACHING ---")
-        # Now run it again immediately. 
-        # It should NOT trigger the mock (which would run out of side effects)
-        # It should hit the cache.
-        avg_cached = analyzer.calculate_average_price("NY-10001")
-        print(f"Result: Average Price is ${avg_cached}")
