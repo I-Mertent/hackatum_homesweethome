@@ -1,0 +1,132 @@
+/* General Setup */
+body {
+    background-color: #333; /* Dark background */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    font-family: 'Press Start 2P', system-ui, monospace;
+    overflow: hidden;
+}
+
+/* 🖼️ The Game World Container */
+#game-container {
+    width: 90vw;
+    height: 85vh;
+
+    max-width: 1200px;
+
+    /* 1. The path to your image */
+    background-image: url('/home/serin/hackatum/homesweethome-hackaton/frontend/images/background.png'); 
+    
+    /* 2. Scale the image to cover the entire container without stretching distorting */
+    background-size: cover; 
+    
+    /* 3. Center the image */
+    background-position: center;
+    
+    /* 4. Do not repeat the image */
+    background-repeat: no-repeat;
+
+    /* 5. CRITICAL: Ensure background scales nicely like pixel art */
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-optimize-contrast;
+
+    position: relative;
+    border: 4px solid #000;
+    /* Optional: Use background image for terrain */
+}
+
+/* 🚶‍♂️ Character Sprite Placeholder (use an actual pixel image) */
+#character {
+    position: absolute;
+    /* Use the actual dimensions of your sprite if you know them. 
+       If not, the image will display at its native resolution. */
+    width: 200px; /* Example size: change this to your sprite width */
+    height: 200px; /* Example size: change this to your sprite height */
+    
+    /* Positioning within the #game-container */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    
+    /* CRITICAL for pixel art scaling! */
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-optimize-contrast;
+}
+
+/* 💬 Chat Box Container (fixed position at the bottom) */
+#chat-box-container {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    height: 30%;
+    padding: 10px;
+    /* Pixel border effect: solid color with sharp corners */
+    border: 3px solid #000;
+    background-color: #fff;
+    box-shadow: 
+        4px 4px 0px 0px #000, /* Dark shadow for depth */
+        -4px -4px 0px 0px #ccc inset, /* Light inset for highlight */
+        4px -4px 0px 0px #000,
+        -4px 4px 0px 0px #000;
+    color: #000;
+    /* The key to pixel font scaling: keep text small and let the container scale */
+    font-family: 'Press Start 2P', system-ui, monospace;
+    font-size: 1vw; 
+    line-height: 1.2;
+    max-height: 25%;
+}
+
+#chat-box {
+    /* Inner padding and simple cleanup */
+    padding: 5px;
+    min-height: 60px;
+}
+
+#chat-text {
+    margin: 0;
+    /* Use a mono font for the classic feel */
+    font-family: 'Press Start 2P', system-ui, monospace; 
+}
+
+/* 📝 User Input Area Styling */
+#user-input-area {
+    display: flex;
+    margin-top: 10px; /* Space between displayed chat and input */
+    gap: 5px; /* Space between input field and button */
+}
+
+#user-input {
+    flex-grow: 1; /* Makes the input take up most of the space */
+    padding: 1vw;
+    border: 2px solid #000;
+    background-color: #eee;
+    font-family: 'Press Start 2P', system-ui, monospace;
+    font-size: 10px;
+    outline: none; /* Remove default focus glow */
+}
+
+#send-button {
+    padding: 5px 10px;
+    border: 2px solid #000;
+    background-color: #88c; /* Match your game container color or choose a new accent */
+    color: #fff;
+    cursor: pointer;
+    font-family: 'Press Start 2P', system-ui, monospace;
+    font-size: 16px;
+    font-weight: bold;
+    /* Simulate pixel button effect */
+    box-shadow: 2px 2px 0px 0px #000; 
+    transition: transform 0.05s, box-shadow 0.05s;
+}
+
+#send-button:active {
+    /* Push button down when clicked */
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
