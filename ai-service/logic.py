@@ -30,7 +30,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 logging.getLogger().handlers = logging.getLogger("uvicorn.error").handlers
-logging.getLogger().setLevel(logging.INFO)
+logging.getLogger().setLevel(logging.DEBUG)
 
 # ====================================================================
 # 2. SETUP & CONFIGURATION
@@ -106,6 +106,7 @@ async def chat_endpoint(request: ChatRequest):
 
     2. Check if you have the required financials (Income, Equity, Debts).
     3. Check if you have the variables required for that mode (Region, Size, etc).
+    4. If the target_price is not present the tool will estimate it using an internal API based on location, so it is not mandatory to have it.
     
     INTERACTION RULE:
     - Do NOT repeat variable names directly to the user if not appropriate. The schema you are provided is fou YOU not for the USER.

@@ -32,7 +32,7 @@ SAVINGS_INTEREST = {"low": 0.00, "medium": 0.03, "high": 0.05}
 class Financials(BaseModel):
     net_income: float
     current_equity: float
-    existing_liabilities: float = 0.0
+    existing_monthly_liabilities: float = 0.0
 
 class Variables(BaseModel):
     monthly_savings: Optional[float] = None
@@ -114,7 +114,7 @@ def solve(req: CalculationRequest):
         price = estimate_price(req.variables.region_input, req.variables.approx_size, req.variables.type)
 
     closing_costs = price * CLOSING_COSTS_PERCENT
-    max_loan = get_max_loan_amount(req.financials.net_income, req.financials.existing_liabilities)
+    max_loan = get_max_loan_amount(req.financials.net_income, req.financials.existing_monthly_liabilities)
     
     total_needed = price + closing_costs
     logger.info(f"Financial Snapshot: Total Needed={total_needed:,.2f}, Max Loan Potential={max_loan:,.2f}")
