@@ -157,12 +157,11 @@ const Game = (function() {
     async function processUserMessage(text) {
         if (!text) return;
 
-        // 1. Status auf WARTEN setzen
+        // 1. Status: WARTEN
         State.isWaitingForBackend = true;
         
         setInputLock(true);
         DOM.userInput.value = ''; 
-        
         DOM.userInput.placeholder = "Thinking...";
         DOM.chatText.textContent = "...";
         setEmotion('thinking');
@@ -172,29 +171,51 @@ const Game = (function() {
             history: State.chatHistory
         };
 
-        try {
-            const response = await fetch(CONFIG.API_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+        // Retry Loop Logik
+        let attempts = 0;
+        let success = false;
+        let responseData = null;
 
-            // 2. Status zurücksetzen (Antwort da)
+        while (attempts <= CONFIG.RETRY_COUNT && !success) {
+            try {
+                const response = await fetch(CONFIG.API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+                
+                responseData = await response.json();
+                success = true; // Erfolgreich! Schleife beenden.
+
+            } catch (error) {
+                attempts++;
+                console.warn(`Verbindungsversuch ${attempts} fehlgeschlagen:`, error);
+                
+                if (attempts <= CONFIG.RETRY_COUNT) {
+                    // Wenn noch Versuche übrig sind, kurz warten
+                    // Optional: User Feedback im Console Log oder kleine UI Änderung
+                    console.log(`Warte ${CONFIG.RETRY_DELAY}ms vor dem nächsten Versuch...`);
+                    await wait(CONFIG.RETRY_DELAY);
+                } else {
+                    // Alle Versuche aufgebraucht -> Endgültiger Fehler
+                    console.error("Alle Verbindungsversuche gescheitert.");
+                    State.isWaitingForBackend = false; 
+                    Game.displaySystemMessage("Error: Could not reach the wizard (Backend offline).", "sad");
+                    return; // Abbruch
+                }
+            }
+        }
+
+        // 2. Erfolg verarbeiten (nur wenn success true ist)
+        if (success && responseData) {
             State.isWaitingForBackend = false;
-
-            if (!response.ok) throw new Error("Backend Error");
-            const data = await response.json();
-
+            
             State.chatHistory.push({ role: "user", content: text });
-            State.chatHistory.push({ role: "assistant", content: data.response });
+            State.chatHistory.push({ role: "assistant", content: responseData.response });
 
-            // Antwort anzeigen (dies sperrt den Input erneut, aber "isWaitingForBackend" bleibt false)
-            Game.displaySystemMessage(data.response, data.emotion || 'neutral');
-
-        } catch (error) {
-            console.error("Game Error:", error);
-            State.isWaitingForBackend = false; // Auch bei Fehler Reset
-            Game.displaySystemMessage("Error: Could not reach the wizard (Backend offline).", "sad");
+            Game.displaySystemMessage(responseData.response, responseData.emotion || 'neutral');
         }
     }
 
