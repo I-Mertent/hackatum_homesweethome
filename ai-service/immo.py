@@ -8,7 +8,7 @@ from typing import Dict, Any, Optional
 
 # Setzen Sie das Logging-Level auf DEBUG, um die vollständige URL und den JSON-Body zu sehen.
 logging.basicConfig(
-    level=logging.DEBUG, 
+    level=logging.WARNING, 
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)

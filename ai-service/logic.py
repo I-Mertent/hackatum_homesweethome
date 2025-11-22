@@ -29,6 +29,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+logging.getLogger().handlers = logging.getLogger("uvicorn.error").handlers
+logging.getLogger().setLevel(logging.INFO)
+
 # ====================================================================
 # 2. SETUP & CONFIGURATION
 # ====================================================================
@@ -121,7 +124,7 @@ async def chat_endpoint(request: ChatRequest):
     messages.append({"role": "user", "content": request.message})
 
     # --- STEP 1: ASK OPENAI ---
-    logging.debug("Sending request to OpenAI Chat Completion...")
+    logging.info("Sending request to OpenAI Chat Completion...")
     try:
         response = client.chat.completions.create(
             model="gpt-5-mini",
@@ -132,7 +135,7 @@ async def chat_endpoint(request: ChatRequest):
     except Exception as e:
         return {"response": f"API Error: {str(e)}", "emotion": "sad"}
     
-    logging.debug("Received response from OpenAI.")
+    logging.info("Received response from OpenAI.")
 
     response_message = response.choices[0].message
     
@@ -142,7 +145,8 @@ async def chat_endpoint(request: ChatRequest):
         tool_call = response_message.tool_calls[0]
         arguments = tool_call.function.arguments
         
-        print(f"Model triggered Solver with args: {arguments}")
+        logger.info("Model requested solver tool call.")
+        logger.debug(f"Model triggered Solver with args: {arguments}")
 
         try:
             # 1. Parse arguments
@@ -163,6 +167,8 @@ async def chat_endpoint(request: ChatRequest):
 
         except Exception as e:
             result_json = json.dumps({"success": False, "message": f"Calculation Error: {str(e)}"})
+        
+        logger.debug(f"Solver result: {result_json}")
 
         # --- STEP 3: FEED RESULT BACK TO AI FOR FINAL SUMMARY ---
         messages.append(response_message) # Add the tool call request
