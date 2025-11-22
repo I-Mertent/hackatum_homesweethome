@@ -24,7 +24,7 @@ body {
     background-size: cover; 
     
     /* 3. Center the image */
-    background-position: center;
+    background-position: 70% center;
     
     /* 4. Do not repeat the image */
     background-repeat: no-repeat;
