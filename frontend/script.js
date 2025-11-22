@@ -1,229 +1,253 @@
-// --- CONFIGURATION ---
-const API_URL = 'http://127.0.0.1:8000/chat';
+/**
+ * 🎮 HomeSweetHome - Game Engine
+ * Updated: Auto-Start nach dem Intro & "Click-to-Finish" Logik.
+ */
 
-// Image mapping: which word from the backend belongs to which image?
-const EMOTIONS = {
-    'neutral': './images/slimeDefault.png',
-    'happy': './images/slimeHappy.png',
-    'sad': './images/slimeSad.png',
-    'thinking': './images/slimeTalking.png',
-    'celebrate': './images/slimeHappy.png'
-};
-
-// State Variables
-let chatHistory = [];          // Stores the conversation history for the backend
-let currentMessageChunks = []; // For the typing effect
-let currentChunkIndex = 0;     
-let isTyping = false;
-let canSendInput = false;        
-
-// --- DOM ELEMENTS ---
-const chatTextElement = document.getElementById('chat-text');
-const userInput = document.getElementById('user-input');
-const sendButton = document.getElementById('send-button');
-const characterImage = document.getElementById('character');
-
-// --- HELPER: Change image ---
-function setCharacterEmotion(emotion) {
-    console.log("Changing emotion to:", emotion); // Debugging
-    // If the emotion does not exist (e.g. typo), use neutral
-    const imagePath = EMOTIONS[emotion] || EMOTIONS['neutral'];
-    characterImage.src = imagePath;
-}
-
-// --- HELPER: Split text into chunks (Chunking) ---
-function chunkText(text, maxChunkLength = 220) {
-    const chunks = [];
-    let currentChunk = '';
-    const words = text.split(' ');
-
-    for (const word of words) {
-        if ((currentChunk + ' ' + word).length > maxChunkLength) {
-            chunks.push(currentChunk.trim());
-            currentChunk = word;
-        } else {
-            currentChunk += (currentChunk === '' ? '' : ' ') + word;
-        }
-    }
-    if (currentChunk.trim() !== '') chunks.push(currentChunk.trim());
-    return chunks;
-}
-
-// --- HELPER: Click through text (Advance) ---
-function advanceText() {
-    // If text is currently being typed, finish it instantly (UX Improvement)
-    if (isTyping) {
-        // Find the current chunk text (including the indicator)
-        const currentChunk = currentMessageChunks[currentChunkIndex];
-        const indicator = (currentChunkIndex < currentMessageChunks.length - 1) ? ' ▼' : '';
-        chatTextElement.textContent = currentChunk + indicator;
-        isTyping = false;
-        // If finishing typing and this was the final chunk, UNLOCK
-        if (currentChunkIndex === currentMessageChunks.length - 1) {
-             toggleInput(true); // 🔑 UNLOCK INPUT
-        }
-        return; 
-    }
-
-    // Show next chunk
-    if (currentChunkIndex < currentMessageChunks.length - 1) {
-        currentChunkIndex++;
-        const nextChunk = currentMessageChunks[currentChunkIndex];
-        const indicator = (currentChunkIndex < currentMessageChunks.length - 1) ? ' ▼' : '';
-        
-        const isFinalChunk = (currentChunkIndex === currentMessageChunks.length - 1);
-
-        // Type the chunk, and if it's the final chunk, use the callback to UNLOCK
-        typeOutChunk(nextChunk + indicator, () => {
-             if (isFinalChunk) {
-                toggleInput(true); // 🔑 UNLOCK INPUT
-            }
-        });
-    } else {
-        // End of text: Already handled by the callback in the IF block above.
-        // We only reset the state variables here.
-        currentMessageChunks = [];
-        currentChunkIndex = 0;
-        
-        // Ensure the placeholder is correct if no unlock happened
-        if (!canSendInput) {
-            userInput.placeholder = "Type your response...";
-        }
-    }
-}
-
-// --- HELPER: Typing Effect ---
-// The 'onComplete' function runs AFTER the chunk has finished typing
-function typeOutChunk(text, onComplete = () => {}) {
-    isTyping = true;
-    chatTextElement.textContent = '';
-    let charIndex = 0;
-    const typingSpeed = 30;
-
-    function typeChar() {
-        if (charIndex < text.length) {
-            chatTextElement.textContent += text.charAt(charIndex);
-            charIndex++;
-            setTimeout(typeChar, typingSpeed);
-        } else {
-            // Typing is finished
-            isTyping = false;
-            onComplete(); // 🔑 Execute the callback function here
-        }
-    }
-    typeChar();
-}
-
-// --- MAIN FUNCTION: Send message ---
-async function sendMessage() {
-    // If there is still text left -> advance
-    if (currentMessageChunks.length > 0 && !isTyping) {
-        advanceText();
-        return;
-    }
+const Game = (function() {
     
-    if (isTyping) return; // Block while typing
-
-    if (!canSendInput) {
-        // If the LLM message is partially displayed, advance it
-        if (currentMessageChunks.length > 0) {
-            advanceText();
+    // --- KONFIGURATION ---
+    const CONFIG = {
+        API_URL: 'http://127.0.0.1:8000/chat',
+        TYPING_SPEED: 30,
+        MAX_CHUNK_LENGTH: 220,
+        EMOTIONS: {
+            'neutral': 'images/slimeDefault.png',
+            'happy': 'images/slimeHappy.png',
+            'sad': 'images/slimeSad.png',
+            'thinking': 'images/slimeTalking.png',
+            'celebrate': 'images/slimeHappy.png'
         }
-        return; 
-    }
-
-    const text = userInput.value.trim();
-    if (!text) return;
-
-    toggleInput(false);
-
-    // 1. UI updates
-    userInput.value = '';
-    userInput.disabled = true; 
-    userInput.placeholder = "Thinking...";
-    
-    // Kirby is thinking
-    setCharacterEmotion('thinking');
-    chatTextElement.textContent = "...";
-
-    // 2. Prepare request
-    // We send the message + history to the backend
-    const payload = {
-        message: text,
-        history: chatHistory
     };
 
-    try {
-        // 3. Fetch to Python backend
-        const response = await fetch(API_URL, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(payload)
-        });
+    // --- STATE MANAGEMENT ---
+    const State = {
+        chatHistory: [],
+        currentChunks: [],
+        chunkIndex: 0,
+        isTyping: false,
+        canInput: false,
+        onSequenceComplete: null 
+    };
 
-        if (!response.ok) throw new Error("Netzwerk Fehler");
+    // --- DOM ELEMENTE ---
+    const DOM = {
+        chatText: document.getElementById('chat-text'),
+        userInput: document.getElementById('user-input'),
+        sendButton: document.getElementById('send-button'),
+        character: document.getElementById('character'),
+        chatContainer: document.getElementById('chat-box-container')
+    };
 
-        const data = await response.json();
-        
-        // Data from backend: { "response": "Hallo...", "emotion": "happy" }
-        const botReply = data.response;
-        const botEmotion = data.emotion || 'neutral';
+    // --- INTERNE HELFER ---
 
-        // 4. Update history (so the bot keeps context)
-        chatHistory.push({ role: "user", content: text });
-        chatHistory.push({ role: "assistant", content: botReply });
+    function chunkText(text) {
+        const chunks = [];
+        let currentChunk = '';
+        const words = text.split(' ');
 
-        // 5. Update UI with answer
-        setCharacterEmotion(botEmotion);
-        
-        // Start text
-        currentMessageChunks = chunkText(botReply);
-        currentChunkIndex = -1; 
-        advanceText(); 
-
-    } catch (error) {
-        console.error("Error:", error);
-        chatTextElement.textContent = "Error: Backend ist offline!";
-        setCharacterEmotion('sad');
-        userInput.disabled = false;
+        for (const word of words) {
+            if ((currentChunk + ' ' + word).length > CONFIG.MAX_CHUNK_LENGTH) {
+                chunks.push(currentChunk.trim());
+                currentChunk = word;
+            } else {
+                currentChunk += (currentChunk === '' ? '' : ' ') + word;
+            }
+        }
+        if (currentChunk.trim() !== '') chunks.push(currentChunk.trim());
+        return chunks;
     }
-}
 
-// --- EVENT LISTENERS ---
-sendButton.addEventListener('click', sendMessage);
+    function typeOut(text, onComplete) {
+        State.isTyping = true;
+        DOM.chatText.textContent = '';
+        let charIndex = 0;
 
-userInput.addEventListener('keypress', function(event) {
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        sendMessage();
+        function typeChar() {
+            if (!State.isTyping) return; 
+
+            if (charIndex < text.length) {
+                DOM.chatText.textContent += text.charAt(charIndex);
+                charIndex++;
+                setTimeout(typeChar, CONFIG.TYPING_SPEED);
+            } else {
+                State.isTyping = false;
+                if (onComplete) onComplete();
+            }
+        }
+        typeChar();
     }
-});
 
-// --- INIT ---
-window.onload = function() {
-    toggleInput(false);
-    setCharacterEmotion('neutral');
-    // Initial message
-    currentMessageChunks = ["Connection initialized.", "Hello! I am Homy, your financial coach. ▼"];
-    currentChunkIndex = -1; 
-    advanceText();
-};
+    function setInputLock(locked) {
+        State.canInput = !locked;
+        DOM.userInput.disabled = locked;
+        DOM.sendButton.disabled = locked;
 
-// Input lock
-function toggleInput(enabled) {
-    canSendInput = enabled;
-    userInput.disabled = !enabled;
-    sendButton.disabled = !enabled;
+        if (!locked) {
+            DOM.userInput.placeholder = "Type your response...";
+            DOM.userInput.focus();
+            DOM.sendButton.style.opacity = '1.0';
+        } else {
+            DOM.userInput.placeholder = "Waiting for companion...";
+            DOM.sendButton.style.opacity = '0.5';
+        }
+    }
+
+    function setEmotion(emotion) {
+        const path = CONFIG.EMOTIONS[emotion] || CONFIG.EMOTIONS['neutral'];
+        DOM.character.src = path;
+    }
+
+    // --- CORE LOGIC (Fortschritt & Navigation) ---
+
+    function advance() {
+        // 1. Wenn gerade getippt wird -> Sofort beenden (Vorspulen)
+        if (State.isTyping) {
+            State.isTyping = false;
+            const currentText = State.currentChunks[State.chunkIndex];
+            const indicator = (State.chunkIndex < State.currentChunks.length - 1) ? ' ▼' : '';
+            DOM.chatText.textContent = currentText + indicator;
+            return;
+        }
+
+        // 2. Wenn noch Text da ist -> Nächsten Chunk zeigen
+        if (State.chunkIndex < State.currentChunks.length - 1) {
+            State.chunkIndex++;
+            const nextText = State.currentChunks[State.chunkIndex];
+            const indicator = (State.chunkIndex < State.currentChunks.length - 1) ? ' ▼' : '';
+            
+            // WICHTIG: Wir rufen hier NICHT mehr finishSequence() auf.
+            // Der User sieht den fertigen Text und muss noch EINMAL klicken, 
+            // um zu bestätigen, dass er fertig gelesen hat.
+            typeOut(nextText + indicator); 
+        } else {
+            // 3. Ende des Textes erreicht.
+            // Erst JETZT, wenn der User auf den fertig getippten letzten Text klickt, geht es weiter.
+            if (!State.canInput) finishSequence();
+        }
+    }
+
+    function retreat() {
+        if (State.isTyping || State.chunkIndex <= 0) return;
+        State.chunkIndex--;
+        const prevText = State.currentChunks[State.chunkIndex];
+        typeOut(prevText + ' ▼');
+    }
     
-    // Optional visual change
-    if (enabled) {
-        userInput.placeholder = "Type your response...";
-        userInput.focus();
-        sendButton.style.opacity = '1.0';
-    } else {
-        userInput.placeholder = "Waiting for companion...";
-        sendButton.style.opacity = '0.5';
+    function finishSequence() {
+        setInputLock(false);
+        // Callback feuern (z.B. Auto-Start Nachricht)
+        if (State.onSequenceComplete) {
+            const callback = State.onSequenceComplete;
+            State.onSequenceComplete = null; 
+            callback();
+        }
     }
-}
+
+    async function processUserMessage(text) {
+        if (!text) return;
+
+        setInputLock(true);
+        DOM.userInput.value = ''; 
+        
+        DOM.userInput.placeholder = "Thinking...";
+        DOM.chatText.textContent = "...";
+        setEmotion('thinking');
+
+        const payload = {
+            message: text,
+            history: State.chatHistory
+        };
+
+        try {
+            const response = await fetch(CONFIG.API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error("Backend Error");
+            const data = await response.json();
+
+            State.chatHistory.push({ role: "user", content: text });
+            State.chatHistory.push({ role: "assistant", content: data.response });
+
+            Game.displaySystemMessage(data.response, data.emotion || 'neutral');
+
+        } catch (error) {
+            console.error("Game Error:", error);
+            Game.displaySystemMessage("Error: Could not reach the wizard (Backend offline).", "sad");
+        }
+    }
+
+    // --- PUBLIC INTERFACE ---
+
+    return {
+        init: function() {
+            // 1. Intro anzeigen
+            this.displaySystemMessage(
+                "Connection initialized... Hello! I am Homy, your financial coach. Click to start! ▼", 
+                "neutral",
+                
+                // 2. DIESE Funktion wird ausgeführt, wenn der User das Intro fertig gelesen 
+                //    und WEITER geklickt hat:
+                () => {
+                    // Hier simulieren wir, dass der User den Prozess startet
+                    this.sendMessage("Hello Homy! I am ready to buy a house.");
+                }
+            );
+            this.setupEventListeners();
+        },
+
+        sendMessage: function(text) {
+            if (State.isTyping) return; 
+            processUserMessage(text);
+        },
+
+        displaySystemMessage: function(text, emotion = 'neutral', onFinished = null) {
+            setEmotion(emotion);
+            State.currentChunks = chunkText(text);
+            State.chunkIndex = -1;
+            State.onSequenceComplete = onFinished; 
+            
+            setInputLock(true); 
+            advance(); 
+        },
+
+        setupEventListeners: function() {
+            DOM.sendButton.addEventListener('click', () => {
+                const text = DOM.userInput.value.trim();
+                if (text) this.sendMessage(text);
+            });
+
+            DOM.userInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const text = DOM.userInput.value.trim();
+                    if (text) this.sendMessage(text);
+                }
+            });
+
+            DOM.chatContainer.addEventListener('click', () => {
+                if (window.getSelection().toString().length === 0) {
+                    advance();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (document.activeElement === DOM.userInput) return;
+                if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
+                    e.preventDefault();
+                    advance();
+                } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    retreat();
+                }
+            });
+        }
+    };
+})();
+
+// --- START ---
+window.onload = function() {
+    Game.init();
+};
