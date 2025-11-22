@@ -1,0 +1,21 @@
+{
+  "status": "ready_for_calculation",
+  "metrics": {
+    "financials": {
+      "equity": 15000,              // Startkapital
+      "net_income": 3200,           // Netto Haushalt
+      "monthly_savings": 600,       // Sparrate
+      "debts_monthly": 0            // Kreditraten
+    },
+    "goal": {
+      "zip": "20095",               // Hamburg
+      "type": "apartment",
+      "approx_size_sqm": 75,        // Wenn kein Preis bekannt, schätzen wir über qm
+      "target_years": 5             // Zeithorizont
+    },
+    "strategy": {
+      "investment_style": "etf_growth", // Mapped im Backend auf z.B. 6% p.a.
+      "lifestyle_buffer": "conservative" // Zieht z.B. pauschal 200€ Sicherheitsabstand ab
+    }
+  }
+}
