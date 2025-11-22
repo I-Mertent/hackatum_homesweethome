@@ -173,7 +173,7 @@ userInput.addEventListener('keypress', function(event) {
 window.onload = function() {
     setCharacterEmotion('neutral');
     // Startnachricht
-    currentMessageChunks = ["Connection initialized.", "Hello! I am Kirby. ▼"];
+    currentMessageChunks = ["Connection initialized.", "Hello! I am Homie, your financial coach. ▼"];
     currentChunkIndex = -1; 
     advanceText();
 };
