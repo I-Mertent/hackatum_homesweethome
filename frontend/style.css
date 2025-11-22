@@ -44,13 +44,15 @@ body {
     position: absolute;
     /* Use the actual dimensions of your sprite if you know them. 
        If not, the image will display at its native resolution. */
-    width: 200px; /* Example size: change this to your sprite width */
-    height: 200px; /* Example size: change this to your sprite height */
+    width: 400px; /* Example size: change this to your sprite width */
+    height: 400px; /* Example size: change this to your sprite height */
     
     /* Positioning within the #game-container */
     top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    left: 5%;
+    transform: translateY(-50%);
+
+    animation: slimeFloat 2s ease-in-out infinite;
     
     /* CRITICAL for pixel art scaling! */
     image-rendering: pixelated;
@@ -65,7 +67,7 @@ body {
     left: 10px;
     right: 10px;
     height: 30%;
-    padding: 10px;
+    padding: 10px 10px 5px 10px;
     /* Pixel border effect: solid color with sharp corners */
     border: 3px solid #000;
     background-color: #fff;
@@ -80,6 +82,11 @@ body {
     font-size: 1vw; 
     line-height: 1.2;
     max-height: 25%;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow-y: hidden;
 }
 
 #chat-box {
@@ -89,7 +96,10 @@ body {
 }
 
 #chat-text {
-    margin: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+
+    flex-grow: 1;
     /* Use a mono font for the classic feel */
     font-family: 'Press Start 2P', system-ui, monospace; 
 }
@@ -97,7 +107,10 @@ body {
 /* 📝 User Input Area Styling */
 #user-input-area {
     display: flex;
-    margin-top: 10px; /* Space between displayed chat and input */
+    margin-top: 5px;
+    margin-bottom: 0;
+    padding-top: 5px; /* Space between displayed chat and input */
+    padding-top: 5px;
     gap: 5px; /* Space between input field and button */
 }
 
@@ -129,4 +142,20 @@ body {
     /* Push button down when clicked */
     transform: translate(2px, 2px);
     box-shadow: none;
+}
+
+/* 🌊 Define the movement */
+@keyframes slimeFloat {
+    0% {
+        /* Start position: 2px up from the default */
+        transform: translateY(-50%) translateY(-5px); 
+    }
+    50% {
+        /* Middle position: 2px down from the default */
+        transform: translateY(-50%) translateY(5px);
+    }
+    100% {
+        /* End position: Return to the start */
+        transform: translateY(-50%) translateY(-5px);
+    }
 }
