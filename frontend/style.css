@@ -18,7 +18,7 @@ body {
     max-width: 1200px;
 
     /* 1. The path to your image */
-    background-image: url('/home/serin/hackatum/homesweethome-hackaton/frontend/images/background.png'); 
+    background-image: url('images/background.png'); 
     
     /* 2. Scale the image to cover the entire container without stretching distorting */
     background-size: cover; 
@@ -120,7 +120,7 @@ body {
     border: 2px solid #000;
     background-color: #eee;
     font-family: 'Press Start 2P', system-ui, monospace;
-    font-size: 10px;
+    font-size: 17px;
     outline: none; /* Remove default focus glow */
 }
 
