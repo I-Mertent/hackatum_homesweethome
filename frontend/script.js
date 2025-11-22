@@ -8,6 +8,7 @@ const OUTPUT_KEY = 'response';
 let currentMessageChunks = []; // Array to hold the broken-up message segments
 let currentChunkIndex = 0;     // Index to track which segment we are currently viewing
 let isTyping = false;          // Flag to prevent double-typing or advancing while typing
+let canSendInput = false;
 
 // --- ELEMENTS ---
 const chatTextElement = document.getElementById('chat-text');
@@ -51,6 +52,11 @@ function advanceText() {
         const indicator = (currentChunkIndex < currentMessageChunks.length - 1) ? '▼' : '';
         chatTextElement.textContent = currentChunk + indicator;
         isTyping = false;
+
+        // If finishing typing and it was the last chunk, UNLOCK
+        if (currentChunkIndex === currentMessageChunks.length - 1) {
+            toggleInput(true); // UNLOCK INPUT
+        }
         return;
     }
 
@@ -64,12 +70,14 @@ function advanceText() {
         
         chatTextElement.textContent = nextChunk + indicator;
         isTyping = false; 
+
+        if (currentChunkIndex === currentMessageChunks.length - 1) {
+             toggleInput(true); // UNLOCK INPUT
+        }
     } else {
         // 3. All chunks shown, ready for new user input
-        chatTextElement.textContent = "Your turn. Type your message...";
         currentMessageChunks = []; // Reset chunks
         currentChunkIndex = 0;
-        userInput.focus();
     }
 }
 
@@ -83,12 +91,20 @@ async function sendMessage() {
         return; 
     }
 
+    if (!canSendInput) {
+        // If the LLM message is partially displayed, advance it
+        if (currentMessageChunks.length > 0) {
+            advanceText();
+        }
+        return; 
+    }
+
     // --- Original send logic follows if no chunks are waiting to be advanced ---
     const userMessage = userInput.value.trim();
     if (!userMessage) return;
 
-    // Display user message briefly (you might want to remove this)
-    chatTextElement.textContent = `You: ${userMessage}`;
+    toggleInput(false);
+
     userInput.value = ''; 
     
     // ... (rest of your fetch/try-catch logic remains here) ...
@@ -108,6 +124,7 @@ userInput.addEventListener('keypress', function(event) {
 });
 
 function startTypingEffect(message) {
+    toggleInput(false);
     currentMessageChunks = chunkText(message);
     currentChunkIndex = 0;
     
@@ -128,6 +145,9 @@ function startTypingEffect(message) {
             setTimeout(typeChar, typingSpeed);
         } else {
             isTyping = false; // Typing is complete!
+            if(currentMessageChunks.length === 1) {
+                toggleInput(true);
+            }
         }
     }
     typeChar();
@@ -149,3 +169,20 @@ window.onload = function() {
     startTypingEffect("Connection initialized. Say hello!");
     userInput.focus();
 };
+
+// Input lock
+function toggleInput(enabled) {
+    canSendInput = enabled;
+    userInput.disabled = !enabled;
+    sendButton.disabled = !enabled;
+    
+    // Optional visual change
+    if (enabled) {
+        userInput.placeholder = "Type your response...";
+        userInput.focus();
+        sendButton.style.opacity = '1.0';
+    } else {
+        userInput.placeholder = "Waiting for companion...";
+        sendButton.style.opacity = '0.5';
+    }
+}
