@@ -1,0 +1,9 @@
+# ----------------------------------------------------
+# Files that should NEVER be uploaded to the repository
+# ----------------------------------------------------
+
+# 1. Your virtual environment (it is different on every machine)
+venv/
+
+# 2. Your API keys (the most important one!)
+.env
