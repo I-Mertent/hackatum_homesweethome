@@ -1,15 +1,24 @@
 // results.js
 
 document.addEventListener('DOMContentLoaded', () => {
+    
+    // 0. Initialize Mermaid (Standard Config)
+    if (window.mermaid) {
+        mermaid.initialize({ 
+            startOnLoad: false,
+            theme: 'base', // We override colors via the Python script
+            fontFamily: '"Press Start 2P", monospace' 
+        });
+    }
+
     // 1. Get the raw JSON string from localStorage
     const resultString = localStorage.getItem('calculationResult');
-
+    
     const backButton = document.getElementById('back-to-chat');
     if (backButton) {
-        // Link back to the main chat page (assuming index.html is the main page)
         backButton.addEventListener('click', () => {
             window.location.href = 'index.html'; 
-            localStorage.removeItem('calculationResult'); // Clear data for next run
+            localStorage.removeItem('calculationResult'); 
         });
     }
     
@@ -21,17 +30,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2. Parse the complex JSON object
     const result = JSON.parse(resultString);
     
-    // Helper function for cleaner currency display
     const formatCurrency = (value) => {
         return Math.round(value).toLocaleString('de-DE') + ' €';
     };
 
-    // Helper function for cleaner name display (e.g., 'max_loan' -> 'Max Loan')
     const formatLabel = (key) => {
         return key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
     };
 
-    // --- Inject Main Result (The Big Number) ---
+    // --- Inject Main Result ---
     const mainResultDiv = document.getElementById('main-result');
     if (mainResultDiv) {
         if (result.success) {
@@ -52,7 +59,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const detailsList = document.querySelector('#details-section .pixel-list');
     if (detailsList && result.details) {
         detailsList.innerHTML = ''; 
-        // Iterate over the key-value pairs in the 'details' dictionary
         for (const key in result.details) {
             const value = result.details[key];
             const formattedValue = typeof value === 'number' ? formatCurrency(value) : value;
@@ -66,22 +72,48 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- Inject Timeline Section ---
+    // --- Inject Timeline Section (MERMAID GANTT UPDATE) ---
     const timelineSection = document.getElementById('timeline-section');
-    if (timelineSection && result.timeline && result.timeline.length > 0) {
-        timelineSection.innerHTML = '<h2 class="pixel-font">Your Savings Timeline:</h2>';
-        // Display timeline points (e.g., every 12 months)
-        result.timeline.forEach(point => {
-            if (point.month % 12 === 0) {
-                 const year = point.month / 12;
-                 timelineSection.innerHTML += `<p class="pixel-font">Year ${year}: Equity ${formatCurrency(point.equity)}</p>`;
+    
+    if (timelineSection) {
+        // Option A: The backend provided a Mermaid Gantt Script
+        if (result.mermaid_script) {
+            timelineSection.innerHTML = '<h2 class="pixel-font">Your Savings Roadmap:</h2>';
+            
+            // Create the container div with the 'mermaid' class
+            const chartDiv = document.createElement('div');
+            chartDiv.className = 'mermaid';
+            chartDiv.textContent = result.mermaid_script; // Inject the raw string code
+            
+            timelineSection.appendChild(chartDiv);
+            
+            // Trigger Mermaid to render this new specific element
+            if (window.mermaid) {
+                try {
+                    mermaid.init(undefined, chartDiv);
+                } catch (e) {
+                    console.error("Mermaid Render Error:", e);
+                    timelineSection.innerHTML += '<p class="pixel-font" style="color:red">Error drawing map.</p>';
+                }
             }
-        });
-    } else if (timelineSection) {
-         timelineSection.innerHTML = '<h2 class="pixel-font">Timeline:</h2><p class="pixel-font">No long-term simulation needed for this mode.</p>';
+
+        // Option B: Fallback to old text list if no script exists
+        } else if (result.timeline && result.timeline.length > 0) {
+            timelineSection.innerHTML = '<h2 class="pixel-font">Your Savings Timeline:</h2>';
+            result.timeline.forEach(point => {
+                if (point.month % 12 === 0) {
+                     const year = point.month / 12;
+                     timelineSection.innerHTML += `<p class="pixel-font">Year ${year}: Equity ${formatCurrency(point.equity)}</p>`;
+                }
+            });
+
+        // Option C: No data
+        } else {
+             timelineSection.innerHTML = '<h2 class="pixel-font">Timeline:</h2><p class="pixel-font">No specific roadmap needed for this mode.</p>';
+        }
     }
 
-    // --- Final Character Emotion (Optional: React to result success) ---
+    // --- Final Character Emotion ---
     const character = document.getElementById('result-character');
     if (character) {
         if (result.success) {
