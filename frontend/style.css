@@ -66,28 +66,35 @@ body {
     bottom: 10px;
     left: 10px;
     right: 10px;
-    height: 30%;
-    padding: 10px 10px 5px 10px;
-    /* Pixel border effect: solid color with sharp corners */
-    border: 3px solid #000;
+
+    height: 35%; /* More vertical space for longer messages */
+
+    padding: 20px; /* Larger inner spacing for better readability */
+
+    border: 4px solid #000; /* Stronger pixel-style frame */
     background-color: #fff;
+
     box-shadow: 
-        4px 4px 0px 0px #000, /* Dark shadow for depth */
-        -4px -4px 0px 0px #ccc inset, /* Light inset for highlight */
+        4px 4px 0px 0px #000,       /* Outer dark shadow for depth */
+        -4px -4px 0px 0px #ccc inset, /* Inner light shadow for highlight */
         4px -4px 0px 0px #000,
         -4px 4px 0px 0px #000;
+
     color: #000;
-    /* The key to pixel font scaling: keep text small and let the container scale */
-    font-family: 'Press Start 2P', system-ui, monospace;
-    font-size: 1vw; 
-    line-height: 1.2;
-    max-height: 25%;
+
+    font-family: 'Press Start 2P', system-ui, monospace; /* Retro pixel font */
+    font-size: 20px; /* Fixed readable font size */
+    line-height: 1.5; /* More breathing room between lines */
+
+    max-height: 40%; /* Prevents overflow when window is small */
 
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    overflow-y: hidden;
+    flex-direction: column; /* Vertical layout for text + input */
+    justify-content: space-between; /* Chat text at top, input hint at bottom */
+
+    overflow-y: hidden; /* Avoid scrollbar in pixel UI */
 }
+
 
 #chat-box {
     /* Inner padding and simple cleanup */
@@ -115,28 +122,32 @@ body {
 }
 
 #user-input {
-    flex-grow: 1; /* Makes the input take up most of the space */
-    padding: 1vw;
-    border: 2px solid #000;
+    flex-grow: 1;
+    padding: 15px; /* Larger padding for a chunkier, retro feel */
+    border: 4px solid #000; /* Thick frame to match pixel-art style */
     background-color: #eee;
-    font-family: 'Press Start 2P', system-ui, monospace;
-    font-size: 10px;
-    outline: none; /* Remove default focus glow */
+
+    font-family: 'Press Start 2P', system-ui, monospace; /* Pixel-style input font */
+    font-size: 18px; /* Bigger, readable typing size */
+
+    outline: none; /* Remove blue browser outline */
 }
 
 #send-button {
-    padding: 5px 10px;
-    border: 2px solid #000;
-    background-color: #88c; /* Match your game container color or choose a new accent */
+    padding: 15px 20px; /* Larger button for better clickability */
+    border: 4px solid #000; /* Strong pixel-art frame */
+    background-color: #88c; /* Soft purple-blue background */
     color: #fff;
     cursor: pointer;
-    font-family: 'Press Start 2P', system-ui, monospace;
-    font-size: 16px;
+
+    font-family: 'Press Start 2P', system-ui, monospace; /* Match UI font */
+    font-size: 18px; /* Consistent size with input field */
     font-weight: bold;
-    /* Simulate pixel button effect */
-    box-shadow: 2px 2px 0px 0px #000; 
-    transition: transform 0.05s, box-shadow 0.05s;
+
+    box-shadow: 4px 4px 0px 0px #000; /* Classic pixel shadow */
+    transition: transform 0.05s, box-shadow 0.05s; /* Quick responsive press effect */
 }
+
 
 #send-button:active {
     /* Push button down when clicked */
