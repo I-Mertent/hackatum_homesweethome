@@ -8,12 +8,29 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     
+    <!-- Load ALL styles -->
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="results.css">
 </head>
 <body>
     <div id="game-container">
         <img id="character" src="images/slimeDefault.png" alt="Pixel Art Character" />
 
+        <!-- HIDDEN RESULTS PANEL -->
+        <div id="results-panel" style="display: none;">
+            <h1 class="pixel-font">Your Strategy Map</h1>
+
+            <div id="main-result"></div>
+
+            <div id="details-section">
+                <h2 class="pixel-font">Financial Stats:</h2>
+                <ul class="pixel-list"></ul>
+            </div>
+
+            <div id="timeline-section"></div>
+        </div>
+
+        <!-- CHAT UI -->
         <div id="chat-box-container">
             <div id="chat-box">
                 <p id="chat-text">Welcome! A new challenger appears...</p>
@@ -23,8 +40,11 @@
                 <input type="text" id="user-input" placeholder="Type your message..." />
                 <button id="send-button">Send</button>
             </div>
-            </div>
+        </div>
     </div>
+
+    <!-- Load Mermaid JS (Fixed Version for Stability) -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.0/dist/mermaid.min.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

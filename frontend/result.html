@@ -17,8 +17,10 @@
 <body>
     <div id="game-container">
 
+        <!-- Charakter Bild -->
         <img id="character" src="images/slimeHappy.png" alt="Slime Character" />
 
+        <!-- Haupt Resultat Panel -->
         <div id="results-panel">
             <h1 class="pixel-font">Your Strategy Map</h1>
 
@@ -36,22 +38,22 @@
             </div>
         </div>
 
+        <!-- Chat Box (Hier kommt jetzt der Plan rein!) -->
         <div id="chat-box-container">
             <div id="chat-box">
-                <p id="chat-text">Analyzing calculation...</p>
+                <p id="chat-text">Loading your quest log...</p>
             </div>
-
+            
+            <!-- Input Area (Ausgeblendet auf Result Page, aber für Layout behalten) -->
             <div id="user-input-area" style="display: none;">
-                <input type="text" id="user-input" placeholder="Calculation complete." disabled />
+                <input type="text" id="user-input" disabled />
                 <button id="send-button" disabled>Send</button>
             </div>
         </div>
     </div>
 
-    <!-- 1. Load Mermaid JS Library -->
+    <!-- Load Mermaid JS Library -->
     <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
-
-
     <script src="results.js"></script>
 </body>
 

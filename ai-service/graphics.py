@@ -123,7 +123,6 @@ def generate_gantt_from_text(user_description: str, api_key: str) -> GanttChartD
             {"role": "user", "content": user_description}
         ],
         response_format={"type": "json_object"},
-        temperature=0.7,
     )
 
     raw_content = completion.choices[0].message.content
