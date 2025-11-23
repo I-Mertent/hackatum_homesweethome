@@ -28,7 +28,7 @@ class TaskState(str, Enum):
     active = "active"
     done = "done"
     crit = "crit"
-    future = "future" # Fixed: Changed from "" to "future" to match AI output
+    future = "future" 
 
 class GanttTask(BaseModel):
     """
@@ -45,9 +45,14 @@ class GanttTask(BaseModel):
     def to_mermaid_str(self) -> str:
         """Converts task to mermaid syntax line."""
         task_id = f"task_{abs(hash(self.label))}"
+        
+        # 1. Sanitize Label: Remove chars that might break Mermaid or look bad
+        clean_label = self.label.replace(':', '-').replace(';', ' ').replace('"', '')
+        
         # Logic update: If state is 'future', we output empty string for Mermaid styling
         state_str = f"{self.state.value}, " if self.state != TaskState.future else ""
-        return f"{self.label} : {state_str}{task_id}, {self.start_date}, {self.end_date}"
+        
+        return f"{clean_label} : {state_str}{task_id}, {self.start_date}, {self.end_date}"
 
 class GanttSection(BaseModel):
     """A grouping of tasks."""
@@ -63,10 +68,40 @@ class GanttChartData(BaseModel):
     
     def generate_mermaid_code(self) -> str:
         """Compiles the Pydantic data into a standard Mermaid.js string."""
-        lines = ["gantt"]
+        
+        # --- STYLING CONFIGURATION (THEME OVERRIDE) ---
+        # Customizing the look to fit the Pixel/RPG Theme
+        init_config = {
+            "theme": "base",
+            "themeVariables": {
+                "primaryColor": "#f4e1d2",       # Soft Beige
+                "primaryTextColor": "#4a4a4a",   # Dark Grey (Softer than black)
+                "primaryBorderColor": "#8b5a2b", # Brown Border
+                "lineColor": "#8b5a2b",          # Grid Lines
+                "secondaryColor": "#e6ccb2",     # Alternating Background
+                "tertiaryColor": "#fff",
+                "fontFamily": '"Press Start 2P", monospace',
+                "fontSize": "14px"
+            },
+            "gantt": {
+                "barHeight": 50,        # Comfortable height
+                "barGap": 10,           # Gap between bars
+                "fontSize": 14,         # Readable font size
+                "sectionFontSize": 16,  # Distinct section headers
+                "axisFormat": "%b %y",  # Short axis (e.g., "Aug 25")
+                "topPadding": 60,
+                "gridLineStartPadding": 35,
+                "numberSectionStyles": 3
+            }
+        }
+        init_json = json.dumps(init_config)
+        
+        lines = []
+        lines.append(f"%%{{init: {init_json}}}%%") # Directive must be first line
+        lines.append("gantt")
         lines.append(f"    title {self.title}")
-        lines.append("    dateFormat YYYY-MM-DD")
-        lines.append("    axisFormat %Y-%m-%d")
+        lines.append("    dateFormat YYYY-MM-DD") # Format for parsing input dates
+        lines.append("    axisFormat %Y-%m-%d")   # Default fallback
         
         for section in self.sections:
             lines.append(f"    section {section.name}")
@@ -94,8 +129,15 @@ def generate_gantt_from_text(user_description: str, api_key: str) -> GanttChartD
     current_date = date.today().strftime("%Y-%m-%d")
 
     system_prompt = f"""
-    You are a strategic Real Estate Planner AI. Your goal is to generate a concrete, 
-    step-by-step project plan for buying a house, formatted for a standard Gantt chart.
+    You are a gant chart generation AI. Your task is to convert user text into a structured 
+    and beautiful Gantt chart plan for real estate capital-raising.
+
+    FOCUS:
+    - The focus lise only on the capital-raising phase!
+    - Break down the home-buying process into clear milestones and tasks.
+    - Only include vital steps; avoid unnecessary details.
+    - This should provide a rough roadmap not a detailed project plan.
+    - Keep descriptions to keywords or very short phrases.
 
     CURRENT DATE: {current_date}
 
@@ -117,12 +159,13 @@ def generate_gantt_from_text(user_description: str, api_key: str) -> GanttChartD
     print(f"Sending request to OpenAI with description: '{user_description[:50]}...'")
 
     completion = client.chat.completions.create(
-        model="gpt-5-mini", 
+        model="gpt-4o-mini", # Optimized model choice
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_description}
         ],
         response_format={"type": "json_object"},
+        temperature=0.7,
     )
 
     raw_content = completion.choices[0].message.content
