@@ -126,7 +126,7 @@ async def chat_endpoint(request: ChatRequest):
 
         **YOUR GOAL**
         Your ultimate objective is to gather sufficient valid data to call the function `CalculationRequest`.
-        After you have achived that goal, you should guide the user to a final plan and wrap up the conversation.
+        After you have achived that goal, you should guide the user to a final plan and wrap up the conversation by using .
 
         **YOUR PERSONA & TONE**
         - **Setting:** A fantasy adventure where buying a home is like "buying a castle" or "securing a fortress."
@@ -245,7 +245,7 @@ async def chat_endpoint(request: ChatRequest):
         })
 
         final_response = client.chat.completions.create(
-            model="gpt-4.1-mini",
+            model="gpt-5-mini",
             messages=messages
         )
         
