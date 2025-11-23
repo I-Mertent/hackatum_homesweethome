@@ -1,8 +1,17 @@
-import textwrap
+import os
+import json
 from typing import List, Optional
-from datetime import date, timedelta
+from datetime import date
 from enum import Enum
 from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+
+# Try to import OpenAI, handle case if not installed
+try:
+    from openai import OpenAI
+    OPENAI_AVAILABLE = True
+except ImportError:
+    OPENAI_AVAILABLE = False
 
 # ==========================================
 # 1. ENUMS & PYDANTIC MODELS (The AI Interface)
@@ -10,25 +19,23 @@ from pydantic import BaseModel, Field
 
 class TaskState(str, Enum):
     """
-    The state of a task, used by the AI to decide highlighting.
-    In a future plan:
-    - 'active': The immediate next step to focus on.
-    - 'crit': A critical milestone that cannot be missed.
-    - 'done': (Less common in future plans) Already completed prep work.
-    - 'future': Standard steps in the plan.
+    The state of a task.
+    - 'active': Currently in progress.
+    - 'crit': Critical path.
+    - 'done': Completed.
+    - 'future': Standard future task.
     """
-    active = "active" # Highlight: Immediate focus
-    done = "done"     # Highlight: Completed
-    crit = "crit"     # Highlight: Critical Path/Milestone
-    future = ""       # Default: Standard Future Task
+    active = "active"
+    done = "done"
+    crit = "crit"
+    future = "future" # Fixed: Changed from "" to "future" to match AI output
 
 class GanttTask(BaseModel):
     """
     Represents a single milestone or task within the chart.
-    AI should populate these fields based on the specific user's plan.
     """
-    label: str = Field(..., description="The display name of the task (e.g., 'Save Down Payment')")
-    state: TaskState = Field(TaskState.future, description="Highlighting status determined by AI")
+    label: str = Field(..., description="The display name of the task")
+    state: TaskState = Field(TaskState.future, description="Status of the task")
     start_date: date = Field(..., description="When the task begins")
     end_date: date = Field(..., description="When the task ends")
     
@@ -37,17 +44,13 @@ class GanttTask(BaseModel):
 
     def to_mermaid_str(self) -> str:
         """Converts task to mermaid syntax line."""
-        # Format: Label : [state], [id], start, end
-        # We generate a simple ID based on the label hash to avoid collision logic for this demo
         task_id = f"task_{abs(hash(self.label))}"
-        
+        # Logic update: If state is 'future', we output empty string for Mermaid styling
         state_str = f"{self.state.value}, " if self.state != TaskState.future else ""
-        
-        # Mermaid format: Label : criteria, id, start, end
         return f"{self.label} : {state_str}{task_id}, {self.start_date}, {self.end_date}"
 
 class GanttSection(BaseModel):
-    """A grouping of tasks (e.g., 'Financial Prep', 'House Hunting')."""
+    """A grouping of tasks."""
     name: str
     tasks: List[GanttTask] = []
 
@@ -59,12 +62,11 @@ class GanttChartData(BaseModel):
     sections: List[GanttSection]
     
     def generate_mermaid_code(self) -> str:
-        """Compiles the Pydantic data into a Mermaid.js string."""
+        """Compiles the Pydantic data into a standard Mermaid.js string."""
         lines = ["gantt"]
         lines.append(f"    title {self.title}")
         lines.append("    dateFormat YYYY-MM-DD")
         lines.append("    axisFormat %Y-%m-%d")
-        lines.append("    todayMarker off") # Cleaner pixel look
         
         for section in self.sections:
             lines.append(f"    section {section.name}")
@@ -74,203 +76,100 @@ class GanttChartData(BaseModel):
         return "\n".join(lines)
 
 # ==========================================
-# 2. PIXEL ART CSS GENERATOR
+# 2. OPENAI INTEGRATION
 # ==========================================
 
-def get_pixel_art_css() -> str:
+def generate_gantt_from_text(user_description: str, api_key: str) -> GanttChartData:
     """
-    Returns the CSS required to override Mermaid's default vector look
-    and turn it into a retro 'Press Start 2P' pixel art style.
+    Uses OpenAI to interpret the user's text description and generate 
+    structured Gantt data adhering to the Pydantic model.
     """
-    font_url = "https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+    if not OPENAI_AVAILABLE:
+        raise ImportError("OpenAI library is not installed. Please run `pip install openai`.")
+
+    client = OpenAI(api_key=api_key)
+
+    # We extract the schema from Pydantic to strictly guide the LLM
+    schema_json = json.dumps(GanttChartData.model_json_schema(), indent=2)
+    current_date = date.today().strftime("%Y-%m-%d")
+
+    system_prompt = f"""
+    You are a strategic Real Estate Planner AI. Your goal is to generate a concrete, 
+    step-by-step project plan for buying a house, formatted for a standard Gantt chart.
+
+    CURRENT DATE: {current_date}
+
+    LOGIC RULES:
+    1. Future Dates Only: All dates must be in the future relative to {current_date}.
+    2. Highlighting Strategy (State):
+       - 'active': The immediate next step.
+       - 'crit': High-stakes milestones (e.g., "Closing Day").
+       - 'future': Standard steps.
+    3. Tone: Professional and clear.
     
-    # Note: Mermaid classes are specific. We target them to remove rounding
-    # and enforce the pixel font.
-    return f"""
-    <style>
-        @import url('{font_url}');
-
-        /* Container Font */
-        .mermaid {{
-            font-family: 'Press Start 2P', cursive !important;
-            letter-spacing: 0px; 
-        }}
-
-        /* Grid & Lines - crisp, no anti-aliasing */
-        .grid .tick line {{
-            stroke: #333 !important;
-            stroke-width: 2px !important;
-            shape-rendering: crispEdges !important;
-        }}
-        
-        .grid .grid-row {{
-            stroke: #eee !important;
-            stroke-width: 2px !important;
-            shape-rendering: crispEdges !important;
-        }}
-
-        /* Task Bars - Boxy, no rounded corners */
-        .task {{
-            stroke-width: 2px !important;
-            stroke: #000 !important;
-            shape-rendering: crispEdges !important;
-            rx: 0 !important; /* Remove SVG rounded corners */
-            ry: 0 !important;
-        }}
-
-        /* Specific colors for states to look "Retro" */
-        .taskText {{
-            font-family: 'Press Start 2P', cursive !important;
-            fill: #000 !important;
-            font-size: 10px !important; 
-        }}
-        
-        .taskTextOutsideRight, .taskTextOutsideLeft {{
-            font-family: 'Press Start 2P', cursive !important;
-            font-size: 10px !important;
-            fill: #000 !important;
-        }}
-
-        /* Title and Axis */
-        .titleText {{
-            font-family: 'Press Start 2P', cursive !important;
-            fill: #000 !important;
-            font-weight: bold;
-        }}
-        
-        .tick text {{
-            font-family: 'Press Start 2P', cursive !important;
-            font-size: 8px !important;
-        }}
-
-        /* Section Headers */
-        .sectionTitle {{
-            font-family: 'Press Start 2P', cursive !important;
-            font-size: 12px !important;
-            font-weight: bold !important;
-            fill: #333 !important;
-        }}
-        
-        /* Critical Tasks - Retro Red */
-        .task.crit {{
-            fill: #ff5555 !important;
-            stroke: #550000 !important;
-        }}
-        
-        /* Done Tasks - Retro Green */
-        .task.done {{
-            fill: #55ff55 !important;
-            stroke: #005500 !important;
-        }}
-
-        /* Active Tasks - Retro Blue */
-        .task.active {{
-            fill: #5555ff !important;
-            stroke: #000055 !important;
-        }}
-    </style>
-    """
-
-# ==========================================
-# 3. SIMULATION & EXECUTION
-# ==========================================
-
-def mock_ai_generation() -> GanttChartData:
-    """
-    Simulates the AI generating a 'House Buying Plan'.
-    All dates are set in the future relative to today.
-    """
-    today = date.today()
+    OUTPUT FORMAT:
+    You must output strictly valid JSON that matches the following Schema.
     
-    # Helper to make dates easier to read in the mock
-    d = lambda days: today + timedelta(days=days)
-    
-    return GanttChartData(
-        title="Strategic House Acquisition Plan",
-        sections=[
-            GanttSection(
-                name="Financial Prep",
-                tasks=[
-                    GanttTask(
-                        label="Audit Finances", 
-                        state=TaskState.active, # The immediate first step
-                        start_date=d(0), 
-                        end_date=d(7)
-                    ),
-                    GanttTask(
-                        label="Save Down Payment", 
-                        state=TaskState.future, 
-                        start_date=d(7), 
-                        end_date=d(90)
-                    ),
-                    GanttTask(
-                        label="Get Pre-Approved", 
-                        state=TaskState.crit, # Critical milestone
-                        start_date=d(90), 
-                        end_date=d(104)
-                    ),
-                ]
-            ),
-            GanttSection(
-                name="The Hunt",
-                tasks=[
-                    GanttTask(
-                        label="Hire Agent", 
-                        state=TaskState.future, 
-                        start_date=d(105), 
-                        end_date=d(112)
-                    ),
-                    GanttTask(
-                        label="View Properties", 
-                        state=TaskState.future, 
-                        start_date=d(112), 
-                        end_date=d(142)
-                    ),
-                ]
-            ),
-            GanttSection(
-                name="Closing",
-                tasks=[
-                    GanttTask(
-                        label="Submit Offer", 
-                        state=TaskState.crit, # Critical moment
-                        start_date=d(143), 
-                        end_date=d(145)
-                    ),
-                    GanttTask(
-                        label="Inspection", 
-                        state=TaskState.future, 
-                        start_date=d(146), 
-                        end_date=d(156)
-                    ),
-                    GanttTask(
-                        label="Final Signature", 
-                        state=TaskState.crit, 
-                        start_date=d(160), 
-                        end_date=d(161)
-                    ),
-                ]
-            )
-        ]
+    SCHEMA:
+    {schema_json}
+    """
+
+    print(f"Sending request to OpenAI with description: '{user_description[:50]}...'")
+
+    completion = client.chat.completions.create(
+        model="gpt-4o", 
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_description}
+        ],
+        response_format={"type": "json_object"},
+        temperature=0.7,
     )
 
+    raw_content = completion.choices[0].message.content
+    
+    try:
+        return GanttChartData.model_validate_json(raw_content)
+    except Exception as e:
+        print("Error validating AI response:", e)
+        print("Raw response:", raw_content)
+        raise e
+
+
+# ==========================================
+# 3. EXECUTION
+# ==========================================
+
 if __name__ == "__main__":
-    # 1. AI generates the data structure
-    chart_data = mock_ai_generation()
+    # Load environment variables from .env file
+    load_dotenv()
     
-    # 2. Convert to Mermaid Syntax
-    mermaid_code = chart_data.generate_mermaid_code()
+    api_key = os.environ.get("OPENAI_API_KEY")
     
-    # 3. Get the Pixel Art CSS
-    css_styles = get_pixel_art_css()
-    
-    # 4. Output for the "Other Module"
-    print("--- JSON PAYLOAD FOR FRONTEND ---")
-    print(chart_data.model_dump_json(indent=2))
-    
-    print("\n--- GENERATED MERMAID CODE ---")
-    print(mermaid_code)
-    
-    print("\n--- REQUIRED CSS ---")
-    # Printing first few lines just to show it exists
-    print(css_styles[:150] + "...")
+    if not api_key:
+        print("Error: OPENAI_API_KEY not found. Please check your .env file.")
+    else:
+        print("API Key found. Running integration test...")
+        
+        user_plan_text = """
+        I have saved 50k already. I want to buy a house in about 6 months. 
+        I need to get pre-approved first, then spend 2 months looking, 
+        and I hope to close by winter.
+        """
+        
+        try:
+            # 1. Generate Data
+            chart_data = generate_gantt_from_text(user_plan_text, api_key)
+            
+            # 2. Convert to Mermaid Syntax
+            mermaid_code = chart_data.generate_mermaid_code()
+            
+            # 3. Output
+            print("\n--- JSON PAYLOAD FOR FRONTEND ---")
+            print(chart_data.model_dump_json(indent=2))
+            
+            print("\n--- GENERATED MERMAID CODE ---")
+            print(mermaid_code)
+            
+        except Exception as e:
+            print(f"Test failed: {e}")
