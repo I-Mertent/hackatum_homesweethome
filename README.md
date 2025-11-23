@@ -1,59 +1,63 @@
-# HomeSweetHome (Hackathon MVP)
+# HomeSweetHome
 
-## Project Goal
-To build a conversational AI financial coach (Kirby) that guides users from having no plan to having a concrete, actionable strategy for home ownership. This serves as a lead nurturing tool for the mortgage intermediary.
+## Project Description
+**Home Sweet Home** is an AI-powered conversational financial coach designed to convert users with vague homeownership goals into leads with a concrete, actionable financial strategy. This acts as a dynamic lead nurturing tool for mortgage intermediaries.
+
+Our AI companion, **Homy**, guides the user through complex financial concepts (budget, savings, timeline) by dynamically calculating solutions based on their responses.
 
 ## Architecture & Tech Stack
 
-| Component        | Role                                                            | Technology                         | File                          |
+| Component        | Role                                                            | Technology                         | File / Location                        |
 |-----------------|------------------------------------------------------------------|------------------------------------|-------------------------------|
-| Frontend        | User Interface & Chat History Management                         | HTML/JS/CSS (TBD)                  | /frontend (TBD)               |
+| Frontend        | User Interface & Chat History Management                         | HTML/JS/CSS                | /frontend               |
 | AI Service      | The Brain. Dialog management, data extraction, calling the Solver| Python (FastAPI, OpenAI GPT-4o-mini) | ai-service/logic.py          |
 | Logic Engine    | The Calculator. Performs complex financial modeling (3 Solver Modes) | Python (Pydantic, Math)        | ai-service/financeengine.py   |
 
-## Setup & Running the Backend
+## AI Service & Financial Logic
 
-### 1. Requirements (in requirements.txt)
-fastapi  
-uvicorn  
-openai  
-pydantic  
-python-dotenv
+The core logic revolves around three dynamic **Solver Modes**. The LLM analyzes user input, identifies which core variable is missing (set to `null`), and calls the appropriate solver mode to generate the financial outcome.
+
+### Solver Modes
+
+| Mode               | Goal (Variable Calculated) | Description                                                |
+| :----------------- | :------------------------- | :--------------------------------------------------------- |
+| `solve_for_time`   | **Target Years** | Calculates how long it will take to reach the goal.        |
+| `solve_for_budget` | **Target Price** | Calculates the maximum affordable house price/loan size.   |
+| `solve_for_savings`| **Monthly Savings** | Calculates the required monthly savings to meet the timeline.|
+
+### API Contract (Frontend ↔ Backend)
+
+The frontend communicates with the AI service using a single, robust endpoint, simplifying the integration.
+
+| | Endpoint: `POST /chat` | |
+| :--- | :--- | :--- |
+| **Request (Input)** | `message` (str), `history` (List[...]) | Sends user text and full conversation context. |
+| **Response (Output)** | `response` (str), `emotion` (str) | Returns Homy's text response and the emotion (e.g., `happy`, `sad`) for the character animation. |
+
+## Setup & Running Instructions
+
+To run the full application locally:
+
+### 1. Setup
+Run setup.sh to create a virtual environment and install packages from requirements.txt:
+
+./setup.sh
 
 ### 2. Environment (.env)
-Create this file in the ai-service/ folder:
+Create a file named .env in the ai-service/ folder and add you OpenAI API key:
 
 OPENAI_API_KEY="sk-proj-YOUR-KEY-HERE"
 
-### 3. Start Command (Inside ai-service/)
+### 3. Start the Server
+Navigate into the ai-service/ directory and start the FastAPI server: 
+
+cd ai-service
 uvicorn logic:app --reload
 
-The server runs on http://127.0.0.1:8000.
-
-## API Contract (Confirmed)
-The AI service handles the full conversational loop via a single endpoint.
-
-### Endpoint
-POST /chat
-
-### Request (Input from Frontend)
-Keys:  
-message (str)  
-history (List[...])
-
-### Response (Output to Frontend)
-Keys:  
-response (str)  
-emotion (str)
-
-## Solver Modes
-The LLM determines which variable must be set to null in the input to be calculated by the solver:
-
-solve_for_time: Calculates Target Years.  
-solve_for_budget: Calculates Target Price.  
-solve_for_savings: Calculates Monthly Savings.
+### 4. Launch the Frontend
+Open the frontend/intro.html file in your web browser to start chatting! 
 
 ## Team
-Frontend: [Name]  
-AI/Backend: [Name]  
-Financial Logic: [Name]
+Frontend: [Serin Lee]  
+AI/Backend: [Asuka Mengel]  
+Financial Logic: [Imanuel Seidl]
