@@ -197,7 +197,12 @@ async def chat_endpoint(request: ChatRequest):
                 emotion = tag.strip("[]").lower()
                 clean_reply = clean_reply.replace(tag, "").strip()
 
-        return {"response": clean_reply, "emotion": emotion}
+        return {
+            "response": clean_reply, 
+            "emotion": emotion,
+            "redirect": True,
+            "calculation_result": result_json
+        }
 
     # --- STEP 4: NO TOOL CALL (BACK AND FORTH) ---
     # The model needs more info, so it sent a text question instead of a tool call.

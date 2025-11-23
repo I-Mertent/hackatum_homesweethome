@@ -3,22 +3,22 @@
  * Updated: Backend-Lock Fix (Verhindert Entsperren während des Ladens)
  */
 
-const Game = (function() {
-    
+const Game = (function () {
+
     // --- KONFIGURATION ---
     const CONFIG = {
         API_URL: 'http://127.0.0.1:8000/chat',
         TYPING_SPEED: 30,
         MAX_CHUNK_LENGTH: 220,
-        RETRY_COUNT : 3,           // NEU: Anzahl der Wiederholungsversuche
-        RETRY_DELAY : 1000,        // NEU: Wartezeit zwischen den Versuchen (ms)
+        RETRY_COUNT: 3,           // NEU: Anzahl der Wiederholungsversuche
+        RETRY_DELAY: 1000,        // NEU: Wartezeit zwischen den Versuchen (ms)
         EMOTIONS: {
             'neutral': 'images/slimeDefault.png',
             'happy': 'images/slimeHappy.png',
             'sad': 'images/slimeSad.png',
             'thinking': 'images/slimeTalking.png',
             'celebrate': 'images/slimeHappy.png'
-        }, 
+        },
         TALKING_FRAME_SPEED: 150
     };
 
@@ -32,7 +32,7 @@ const Game = (function() {
         isWaitingForBackend: false, // NEU: Verhindert Interaktion während des Ladens
         onSequenceComplete: null,
         thinkingAnimationInterval: null, // NEU: Für die "..." Animation
-        currentEmotion: 'neutral', 
+        currentEmotion: 'neutral',
         talkingIntervalId: null
     };
 
@@ -67,7 +67,7 @@ const Game = (function() {
     function chunkText(text) {
         const chunks = [];
         let currentChunk = '';
-        
+
         // 1. Pre-formatting: Add spaces around newlines so split(' ') catches them
         // This ensures "Word\nWord" becomes ["Word", "\n", "Word"]
         const normalizedText = text.replace(/\n/g, ' \n ');
@@ -78,7 +78,7 @@ const Game = (function() {
             if (word === '\n' && currentChunk.endsWith('\n')) {
                 chunks.push(currentChunk);
                 currentChunk = '';
-                continue; 
+                continue;
             }
             // 2. Check if adding the next word exceeds the limit
             if ((currentChunk + ' ' + word).length > CONFIG.MAX_CHUNK_LENGTH) {
@@ -94,7 +94,7 @@ const Game = (function() {
                 currentChunk += prefix + word;
             }
         }
-        
+
         if (currentChunk) chunks.push(currentChunk);
         return chunks;
     }
@@ -109,7 +109,7 @@ const Game = (function() {
         function typeChar() {
             if (!State.isTyping) {
                 startTalkingAnimation(false);
-                return; 
+                return;
             }
 
             if (charIndex < text.length) {
@@ -136,12 +136,12 @@ const Game = (function() {
         DOM.sendButton.disabled = locked;
 
         if (!locked) {
-            DOM.userInput.style.pointerEvents = 'auto'; 
+            DOM.userInput.style.pointerEvents = 'auto';
             DOM.userInput.placeholder = "Type your response...";
             DOM.userInput.focus();
             DOM.sendButton.style.opacity = '1.0';
         } else {
-            DOM.userInput.style.pointerEvents = 'none'; 
+            DOM.userInput.style.pointerEvents = 'none';
             DOM.userInput.placeholder = "Click to continue...";
             DOM.sendButton.style.opacity = '0.5';
         }
@@ -182,10 +182,10 @@ const Game = (function() {
             let frameToggle = false;
             State.talkingIntervalId = setInterval(() => {
                 frameToggle = !frameToggle;
-                
+
                 // 🔑 Swap zwischen 'thinking' (offen) und 'neutral' (geschlossen)
                 const nextEmotion = frameToggle ? 'happy' : 'neutral';
-                
+
                 // Direkte Zuweisung, um die Haupt-Emotion nicht zu überschreiben
                 DOM.character.src = CONFIG.EMOTIONS[nextEmotion];
             }, CONFIG.TALKING_FRAME_SPEED);
@@ -226,7 +226,7 @@ const Game = (function() {
             State.chunkIndex++;
             const nextText = State.currentChunks[State.chunkIndex];
             const indicator = (State.chunkIndex < State.currentChunks.length - 1) ? ' ▼' : '';
-            typeOut(nextText + indicator); 
+            typeOut(nextText + indicator);
         } else {
             // 3. Ende erreicht -> Sequenz beenden (Input freigeben)
             if (!State.canInput) finishSequence();
@@ -242,7 +242,7 @@ const Game = (function() {
         const prevText = State.currentChunks[State.chunkIndex];
         typeOut(prevText + ' ▼');
     }
-    
+
     function finishSequence() {
         // Doppelte Sicherheit: Nicht entsperren, wenn wir noch warten
         if (State.isWaitingForBackend) return;
@@ -250,7 +250,7 @@ const Game = (function() {
         setInputLock(false);
         if (State.onSequenceComplete) {
             const callback = State.onSequenceComplete;
-            State.onSequenceComplete = null; 
+            State.onSequenceComplete = null;
             callback();
         }
     }
@@ -260,9 +260,9 @@ const Game = (function() {
 
         // 1. Status: WARTEN
         State.isWaitingForBackend = true;
-        
+
         setInputLock(true);
-        DOM.userInput.value = ''; 
+        DOM.userInput.value = '';
         DOM.userInput.placeholder = "Thinking...";
         setEmotion('thinking');
 
@@ -288,14 +288,14 @@ const Game = (function() {
                 });
 
                 if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
-                
+
                 responseData = await response.json();
                 success = true; // Erfolgreich! Schleife beenden.
 
             } catch (error) {
                 attempts++;
                 console.warn(`Verbindungsversuch ${attempts} fehlgeschlagen:`, error);
-                
+
                 if (attempts <= CONFIG.RETRY_COUNT) {
                     // Wenn noch Versuche übrig sind, kurz warten
                     // Optional: User Feedback im Console Log oder kleine UI Änderung
@@ -318,26 +318,33 @@ const Game = (function() {
             State.isWaitingForBackend = false;
             stopThinkingAnimation();
             DOM.chatText.classList.remove('is-thinking');
-            
+
             State.chatHistory.push({ role: "user", content: text });
             State.chatHistory.push({ role: "assistant", content: responseData.response });
 
-            Game.displaySystemMessage(responseData.response, responseData.emotion || 'neutral');
+            // CHECK FOR REDIRECT
+            if (responseData.redirect && responseData.calculation_result) {
+                localStorage.setItem('calculationResult', responseData.calculation_result);
+                // Redirect IMMEDIATELY, do not type out message
+                window.location.href = 'result.html';
+            } else {
+                Game.displaySystemMessage(responseData.response, responseData.emotion || 'neutral');
+            }
         } else {
             State.isWaitingForBackend = false;
             stopThinkingAnimation();
-            DOM.chatText.classList.remove('is-thinking'); 
+            DOM.chatText.classList.remove('is-thinking');
         }
     }
 
     // --- PUBLIC INTERFACE ---
 
     return {
-        init: function() {
+        init: function () {
             this.displaySystemMessage(
-                "Welcome to Home Sweet Home! Click to start! ▼", 
+                "Welcome to Home Sweet Home! Click to start! ▼",
                 "neutral",
-                
+
                 // Auto-Start Callback
                 () => {
                     this.sendMessage("Hello Homy, please tell me more about you and this experience. But please keep it reasonably short.");
@@ -346,22 +353,22 @@ const Game = (function() {
             this.setupEventListeners();
         },
 
-        sendMessage: function(text) {
-            if (State.isTyping || State.isWaitingForBackend) return; 
+        sendMessage: function (text) {
+            if (State.isTyping || State.isWaitingForBackend) return;
             processUserMessage(text);
         },
 
-        displaySystemMessage: function(text, emotion = 'neutral', onFinished = null) {
+        displaySystemMessage: function (text, emotion = 'neutral', onFinished = null) {
             setEmotion(emotion);
             State.currentChunks = chunkText(text);
             State.chunkIndex = -1;
-            State.onSequenceComplete = onFinished; 
-            
-            setInputLock(true); 
-            advance(); 
+            State.onSequenceComplete = onFinished;
+
+            setInputLock(true);
+            advance();
         },
 
-        setupEventListeners: function() {
+        setupEventListeners: function () {
             DOM.sendButton.addEventListener('click', () => {
                 const text = DOM.userInput.value.trim();
                 if (text) this.sendMessage(text);
@@ -405,6 +412,6 @@ const Game = (function() {
 })();
 
 // --- START ---
-window.onload = function() {
+window.onload = function () {
     Game.init();
 };

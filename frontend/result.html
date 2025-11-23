@@ -1,29 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Your Home Sweet Home Results!</title>
-    
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    
+
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="results.css">
 </head>
+
 <body>
     <div id="game-container">
-        
+
         <img id="character" src="images/slimeHappy.png" alt="Slime Character" />
 
         <div id="results-panel">
             <h1 class="pixel-font">Your Strategy Map</h1>
-            
+
+            <div id="main-result"></div>
+
             <div id="details-section">
                 <h2 class="pixel-font">Financial Stats:</h2>
                 <ul class="pixel-list">
-                    <li>Loading data...</li> 
+                    <li>Loading data...</li>
                 </ul>
             </div>
 
@@ -37,9 +41,9 @@
                 <p id="chat-text">Analyzing calculation...</p>
             </div>
 
-            <div id="user-input-area">
-                <input type="text" id="user-input" placeholder="Ask Homy about the details..." />
-                <button id="send-button">Send</button>
+            <div id="user-input-area" style="display: none;">
+                <input type="text" id="user-input" placeholder="Calculation complete." disabled />
+                <button id="send-button" disabled>Send</button>
             </div>
         </div>
     </div>
@@ -47,7 +51,8 @@
     <!-- 1. Load Mermaid JS Library -->
     <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 
-    <script src="script.js"></script>
-    <script src="results.js"></script> 
+
+    <script src="results.js"></script>
 </body>
+
 </html>
