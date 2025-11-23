@@ -182,6 +182,12 @@ async def chat_endpoint(request: ChatRequest):
             "content": result_json
         })
 
+        # Add a specific instruction to generate a detailed plan
+        messages.append({
+            "role": "system",
+            "content": "The tool has returned the calculation result. Now, please provide a detailed, friendly, and encouraging explanation of this result to the user. Explain the steps they need to take (the 'Plan') based on the data. Write it as a continuous text (Fließtext). Do NOT use bullet points. Keep the tone consistent with your persona (Homy)."
+        })
+
         final_response = client.chat.completions.create(
             model="gpt-4.1-mini",
             messages=messages
@@ -201,7 +207,8 @@ async def chat_endpoint(request: ChatRequest):
             "response": clean_reply, 
             "emotion": emotion,
             "redirect": True,
-            "calculation_result": result_json
+            "calculation_result": result_json,
+            "generated_plan": clean_reply
         }
 
     # --- STEP 4: NO TOOL CALL (BACK AND FORTH) ---

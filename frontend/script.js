@@ -324,7 +324,16 @@ const Game = (function () {
 
             // CHECK FOR REDIRECT
             if (responseData.redirect && responseData.calculation_result) {
-                localStorage.setItem('calculationResult', responseData.calculation_result);
+                // Parse the result to inject the better message
+                let calcResult = JSON.parse(responseData.calculation_result);
+
+                // Inject the LLM's detailed explanation if available
+                if (responseData.generated_plan) {
+                    calcResult.message = responseData.generated_plan;
+                }
+
+                localStorage.setItem('calculationResult', JSON.stringify(calcResult));
+
                 // Redirect IMMEDIATELY, do not type out message
                 window.location.href = 'result.html';
             } else {
