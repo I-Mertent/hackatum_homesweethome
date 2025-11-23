@@ -117,7 +117,7 @@ def generate_gantt_from_text(user_description: str, api_key: str) -> GanttChartD
     print(f"Sending request to OpenAI with description: '{user_description[:50]}...'")
 
     completion = client.chat.completions.create(
-        model="gpt-4o", 
+        model="gpt-5-mini", 
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_description}
